@@ -11,6 +11,7 @@ export const logger = pino({
             colorize: true,
             ignore: 'pid,hostname',
             translateTime: 'SYS:yyyy-mm-dd HH:MM:ss',
+            sync: true,
           },
         }
       : undefined,

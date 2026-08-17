@@ -1,0 +1,241 @@
+import mongoose from 'mongoose';
+import { User, IUser, IPrivacySettings } from '../models/user.model.js';
+import { AppError } from '../utils/appError.js';
+
+export class UserService {
+  /**
+   * Check if a username is available
+   */
+  static async checkUsername(username: string): Promise<{ username: string; available: boolean }> {
+    let clean = username.trim().toLowerCase();
+    if (!clean.startsWith('@')) {
+      clean = `@${clean}`;
+    }
+
+    const existing = await User.findOne({ username: clean });
+    return {
+      username: clean,
+      available: !existing,
+    };
+  }
+
+  /**
+   * Dual Lookup: Fetch User Profile by _id or @username
+   */
+  static async getUserByIdOrUsername(idOrUsername: string, requesterUserId?: string): Promise<Partial<IUser>> {
+    const input = idOrUsername.trim().toLowerCase();
+    let query: any;
+
+    if (mongoose.Types.ObjectId.isValid(idOrUsername)) {
+      query = { _id: idOrUsername };
+    } else {
+      const formattedUsername = input.startsWith('@') ? input : `@${input}`;
+      query = { username: formattedUsername };
+    }
+
+    const user = await User.findOne(query)
+      .populate('targetCategoryId')
+      .populate('batchId')
+      .lean();
+
+    if (!user) {
+      throw new AppError('ইউজার প্রোফাইল পাওয়া যায়নি', 404);
+    }
+
+    const isSelf = requesterUserId && (user._id as any).toString() === requesterUserId;
+
+    // Apply Privacy Filters
+    const privacy = user.privacySettings || {};
+    if (!isSelf && privacy.hideContactInfo) {
+      delete (user as any).email;
+      delete (user as any).mobile;
+    }
+
+    if (!isSelf && privacy.isPrivateAccount) {
+      // If private account and not self, sanitize private stats
+      delete (user as any).accuracyPercent;
+      delete (user as any).totalTestsTaken;
+    }
+
+    return user as any;
+  }
+
+  /**
+   * Update Profile Information
+   */
+  static async updateProfile(userId: string, updateData: Partial<IUser>): Promise<IUser> {
+    const user = await User.findById(userId);
+    if (!user) {
+      throw new AppError('ইউজার পাওয়া যায়নি', 404);
+    }
+
+    if (updateData.username) {
+      let cleanUsername = updateData.username.trim().toLowerCase();
+      if (!cleanUsername.startsWith('@')) {
+        cleanUsername = `@${cleanUsername}`;
+      }
+      if (cleanUsername !== user.username) {
+        const existing = await User.findOne({ username: cleanUsername });
+        if (existing) {
+          throw new AppError('এই ইউজারনেমটি ইতিপূর্বে অন্য কেউ নিয়েছেন, দয়া করে অন্য একটি নাম চেষ্টা করুন', 400);
+        }
+        user.username = cleanUsername;
+      }
+    }
+
+    if (updateData.name) user.name = updateData.name.trim();
+    if (updateData.email) user.email = updateData.email.trim().toLowerCase();
+    if (updateData.mobile) user.mobile = updateData.mobile.trim();
+    if (updateData.bio !== undefined) user.bio = updateData.bio.trim();
+    if (updateData.batch !== undefined) user.batch = updateData.batch.trim();
+    if (updateData.avatarUrl) user.avatarUrl = updateData.avatarUrl;
+    if (updateData.targetCategoryId) user.targetCategoryId = updateData.targetCategoryId;
+    if (updateData.batchId) user.batchId = updateData.batchId;
+
+    await user.save();
+
+    const updatedUser = await User.findById(user._id)
+      .populate('targetCategoryId')
+      .populate('batchId')
+      .lean();
+
+    return updatedUser as any;
+  }
+
+  /**
+   * Update Privacy Settings
+   */
+  static async updatePrivacySettings(userId: string, settings: Partial<IPrivacySettings>): Promise<IPrivacySettings> {
+    const user = await User.findById(userId);
+    if (!user) {
+      throw new AppError('ইউজার পাওয়া যায়নি', 404);
+    }
+
+    user.privacySettings = {
+      ...user.privacySettings,
+      ...settings,
+    };
+
+    await user.save();
+    return user.privacySettings;
+  }
+
+  /**
+   * Change Password
+   */
+  static async changePassword(userId: string, currentPass: string, newPass: string): Promise<boolean> {
+    if (!newPass || newPass.length < 6) {
+      throw new AppError('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে', 400);
+    }
+
+    const user = await User.findById(userId).select('+password');
+    if (!user) {
+      throw new AppError('ইউজার পাওয়া যায়নি', 404);
+    }
+
+    const isMatch = await user.comparePassword(currentPass);
+    if (!isMatch) {
+      throw new AppError('বর্তমান পাসওয়ার্ডটি সঠিক নয়', 400);
+    }
+
+    user.password = newPass;
+    await user.save();
+    return true;
+  }
+
+  /**
+   * Follow User (Atomic update)
+   */
+  static async followUser(currentUserId: string, targetIdOrUsername: string): Promise<{ isFollowing: boolean }> {
+    const targetUser = await this.getUserByIdOrUsername(targetIdOrUsername);
+    const targetUserId = (targetUser._id as any).toString();
+
+    if (currentUserId === targetUserId) {
+      throw new AppError('আপনি নিজেকে ফলো করতে পারবেন না', 400);
+    }
+
+    await User.findByIdAndUpdate(currentUserId, {
+      $addToSet: { following: targetUserId },
+    });
+
+    await User.findByIdAndUpdate(targetUserId, {
+      $addToSet: { followers: currentUserId },
+    });
+
+    return { isFollowing: true };
+  }
+
+  /**
+   * Unfollow User (Atomic update)
+   */
+  static async unfollowUser(currentUserId: string, targetIdOrUsername: string): Promise<{ isFollowing: boolean }> {
+    const targetUser = await this.getUserByIdOrUsername(targetIdOrUsername);
+    const targetUserId = (targetUser._id as any).toString();
+
+    await User.findByIdAndUpdate(currentUserId, {
+      $pull: { following: targetUserId },
+    });
+
+    await User.findByIdAndUpdate(targetUserId, {
+      $pull: { followers: currentUserId },
+    });
+
+    return { isFollowing: false };
+  }
+
+  /**
+   * Get Followers List
+   */
+  static async getFollowers(idOrUsername: string): Promise<Partial<IUser>[]> {
+    const targetUser = await this.getUserByIdOrUsername(idOrUsername);
+    const user = await User.findById(targetUser._id)
+      .populate('followers', 'name username avatarUrl bio points rankPosition')
+      .lean();
+
+    return (user?.followers as any) || [];
+  }
+
+  /**
+   * Get Following List
+   */
+  static async getFollowing(idOrUsername: string): Promise<Partial<IUser>[]> {
+    const targetUser = await this.getUserByIdOrUsername(idOrUsername);
+    const user = await User.findById(targetUser._id)
+      .populate('following', 'name username avatarUrl bio points rankPosition')
+      .lean();
+
+    return (user?.following as any) || [];
+  }
+
+  /**
+   * Deactivate Account
+   */
+  static async deactivateAccount(userId: string): Promise<boolean> {
+    const user = await User.findById(userId);
+    if (!user) {
+      throw new AppError('ইউজার পাওয়া যায়নি', 404);
+    }
+
+    user.isDeactivated = true;
+    await user.save();
+    return true;
+  }
+
+  /**
+   * Delete Account Permanently
+   */
+  static async deleteAccount(userId: string, password: string): Promise<boolean> {
+    const user = await User.findById(userId).select('+password');
+    if (!user) {
+      throw new AppError('ইউজার পাওয়া যায়নি', 404);
+    }
+
+    const isMatch = await user.comparePassword(password);
+    if (!isMatch) {
+      throw new AppError('পাসওয়ার্ড সঠিক নয়', 400);
+    }
+
+    await User.findByIdAndDelete(userId);
+    return true;
+  }
+}

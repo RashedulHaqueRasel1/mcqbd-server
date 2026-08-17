@@ -1,4 +1,4 @@
-import express, { Application } from 'express';
+import express, { Application, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { ENV } from './config/env.config.js';
@@ -7,9 +7,31 @@ import { notFoundHandler } from './middlewares/notFound.middleware.js';
 import { errorHandler } from './middlewares/errorHandler.middleware.js';
 import apiRoutes from './routes/index.js';
 import docsRoutes from './routes/docs.routes.js';
+import { logger } from './utils/logger.js';
 
 export const createApp = (): Application => {
   const app = express();
+
+  // Response Time & Request Logger Middleware
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const start = Date.now();
+
+    // Hook writeHead to set header before headers are flushed to client
+    const originalWriteHead = res.writeHead;
+    res.writeHead = function (...args: any[]) {
+      if (!res.headersSent) {
+        const duration = Date.now() - start;
+        res.setHeader('X-Response-Time', `${duration}ms`);
+      }
+      return originalWriteHead.apply(this, args as any);
+    };
+
+    res.on('finish', () => {
+      const duration = Date.now() - start;
+      logger.info(`[HTTP] ${req.method} ${req.originalUrl} - ${res.statusCode} (${duration}ms)`);
+    });
+    next();
+  });
 
   // 1. Core Security Middlewares
   app.use(

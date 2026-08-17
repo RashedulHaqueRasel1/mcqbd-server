@@ -1,0 +1,34 @@
+import { Router } from 'express';
+import {
+  checkUsername,
+  getUserProfile,
+  updateProfile,
+  updatePrivacySettings,
+  changePassword,
+  followUser,
+  unfollowUser,
+  getFollowers,
+  getFollowing,
+  deactivateAccount,
+  deleteAccount,
+} from '../controllers/user.controller.js';
+import { authenticateToken } from '../middlewares/auth.middleware.js';
+
+const router = Router();
+
+// Public User Routes
+router.get('/check-username', checkUsername);
+router.get('/:idOrUsername', getUserProfile);
+router.get('/:idOrUsername/followers', getFollowers);
+router.get('/:idOrUsername/following', getFollowing);
+
+// Protected User Routes (Require JWT Auth)
+router.patch('/profile', authenticateToken, updateProfile);
+router.patch('/privacy', authenticateToken, updatePrivacySettings);
+router.put('/change-password', authenticateToken, changePassword);
+router.post('/:idOrUsername/follow', authenticateToken, followUser);
+router.post('/:idOrUsername/unfollow', authenticateToken, unfollowUser);
+router.patch('/deactivate', authenticateToken, deactivateAccount);
+router.delete('/account', authenticateToken, deleteAccount);
+
+export default router;

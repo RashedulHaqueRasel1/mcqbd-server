@@ -26,6 +26,7 @@ export const connectDB = async (): Promise<void> => {
 
     // High Concurrency MongoDB Connection Settings (Targeted for 100k+ users)
     await mongoose.connect(ENV.MONGO_URI, {
+      dbName: 'mcqbd', // Explicitly use 'mcqbd' database
       maxPoolSize: 100, // Handle up to 100 concurrent DB sockets per node instance
       minPoolSize: 10,  // Keep 10 idle sockets ready
       serverSelectionTimeoutMS: 5000,
