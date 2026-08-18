@@ -5,7 +5,8 @@ import { ENV } from '../config/env.config.js';
 
 export const globalRateLimiter = rateLimit({
   windowMs: ENV.RATE_LIMIT_WINDOW_MS,
-  max: ENV.RATE_LIMIT_MAX_REQUESTS,
+  max: ENV.NODE_ENV === 'development' ? 10000 : ENV.RATE_LIMIT_MAX_REQUESTS,
+  skip: () => ENV.NODE_ENV === 'development',
   standardHeaders: true,
   legacyHeaders: false,
   // Use RedisStore if connected, fallback gracefully to in-memory store if Redis unavailable

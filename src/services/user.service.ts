@@ -38,7 +38,7 @@ export class UserService {
       .populate('batchId')
       .lean();
 
-    if (!user) {
+    if (!user || user.isDeleted) {
       throw new AppError('ইউজার প্রোফাইল পাওয়া যায়নি', 404);
     }
 
@@ -65,7 +65,7 @@ export class UserService {
    */
   static async updateProfile(userId: string, updateData: Partial<IUser>): Promise<IUser> {
     const user = await User.findById(userId);
-    if (!user) {
+    if (!user || user.isDeleted) {
       throw new AppError('ইউজার পাওয়া যায়নি', 404);
     }
 
@@ -107,7 +107,7 @@ export class UserService {
    */
   static async updatePrivacySettings(userId: string, settings: Partial<IPrivacySettings>): Promise<IPrivacySettings> {
     const user = await User.findById(userId);
-    if (!user) {
+    if (!user || user.isDeleted) {
       throw new AppError('ইউজার পাওয়া যায়নি', 404);
     }
 
@@ -129,7 +129,7 @@ export class UserService {
     }
 
     const user = await User.findById(userId).select('+password');
-    if (!user) {
+    if (!user || user.isDeleted) {
       throw new AppError('ইউজার পাওয়া যায়নি', 404);
     }
 
@@ -184,27 +184,35 @@ export class UserService {
   }
 
   /**
-   * Get Followers List
+   * Get Followers List (Excludes deleted users)
    */
   static async getFollowers(idOrUsername: string): Promise<Partial<IUser>[]> {
     const targetUser = await this.getUserByIdOrUsername(idOrUsername);
     const user = await User.findById(targetUser._id)
-      .populate('followers', 'name username avatarUrl bio points rankPosition')
+      .populate({
+        path: 'followers',
+        match: { isDeleted: { $ne: true } },
+        select: 'name username avatarUrl bio points rankPosition',
+      })
       .lean();
 
-    return (user?.followers as any) || [];
+    return ((user?.followers as any) || []).filter((f: any) => f !== null);
   }
 
   /**
-   * Get Following List
+   * Get Following List (Excludes deleted users)
    */
   static async getFollowing(idOrUsername: string): Promise<Partial<IUser>[]> {
     const targetUser = await this.getUserByIdOrUsername(idOrUsername);
     const user = await User.findById(targetUser._id)
-      .populate('following', 'name username avatarUrl bio points rankPosition')
+      .populate({
+        path: 'following',
+        match: { isDeleted: { $ne: true } },
+        select: 'name username avatarUrl bio points rankPosition',
+      })
       .lean();
 
-    return (user?.following as any) || [];
+    return ((user?.following as any) || []).filter((f: any) => f !== null);
   }
 
   /**
@@ -212,7 +220,7 @@ export class UserService {
    */
   static async deactivateAccount(userId: string): Promise<boolean> {
     const user = await User.findById(userId);
-    if (!user) {
+    if (!user || user.isDeleted) {
       throw new AppError('ইউজার পাওয়া যায়নি', 404);
     }
 
@@ -222,11 +230,11 @@ export class UserService {
   }
 
   /**
-   * Delete Account Permanently
+   * Soft Delete Account (User is hidden from public app, retained in DB for Admin)
    */
   static async deleteAccount(userId: string, password: string): Promise<boolean> {
     const user = await User.findById(userId).select('+password');
-    if (!user) {
+    if (!user || user.isDeleted) {
       throw new AppError('ইউজার পাওয়া যায়নি', 404);
     }
 
@@ -235,7 +243,10 @@ export class UserService {
       throw new AppError('পাসওয়ার্ড সঠিক নয়', 400);
     }
 
-    await User.findByIdAndDelete(userId);
+    // Soft delete: keep record in DB for Admin, hide from public app
+    user.isDeleted = true;
+    user.isActive = false;
+    await user.save();
     return true;
   }
 }

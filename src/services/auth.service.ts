@@ -5,6 +5,7 @@ import { Batch } from '../models/batch.model.js';
 import { AppError } from '../utils/appError.js';
 import { ENV } from '../config/env.config.js';
 import { generateAccessToken, generateRefreshToken } from '../utils/jwt.util.js';
+import { sendWelcomeEmail, sendOtpVerificationEmail } from '../utils/email.util.js';
 import { logger } from '../utils/logger.js';
 
 export interface RegisterDto {
@@ -188,6 +189,11 @@ export class AuthService {
 
     await OtpSession.deleteOne({ mobile: cleanMobile, purpose: 'register' });
 
+    // Send Brevo High-Deliverability Welcome Email Notification
+    sendWelcomeEmail(cleanEmail, dto.name.trim()).catch((err) => {
+      logger.error(`Welcome email dispatch error: ${err.message}`);
+    });
+
     return {
       user: populatedUser as any,
       accessToken,
@@ -220,6 +226,10 @@ export class AuthService {
 
     if (!user) {
       throw new AppError('ইউজার তথ্য বা পাসওয়ার্ড ভুল হয়েছে। সঠিক তথ্য দিয়ে চেষ্টা করুন।', 401);
+    }
+
+    if (user.isDeleted) {
+      throw new AppError('আপনার অ্যাকাউন্টটি মুছে ফেলা হয়েছে। পুনরুদ্ধারের জন্য সাপোর্টে যোগাযোগ করুন।', 403);
     }
 
     if (!user.isActive || user.isDeactivated) {
@@ -276,7 +286,7 @@ export class AuthService {
       .populate('batchId')
       .lean();
 
-    if (!user) {
+    if (!user || user.isDeleted) {
       throw new AppError('ইউজার প্রোফাইল পাওয়া যায়নি', 404);
     }
 

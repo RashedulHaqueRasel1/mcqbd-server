@@ -62,9 +62,15 @@ export class CategoryService {
       categoryId = (category._id as mongoose.Types.ObjectId).toString();
     }
 
-    const batches = await Batch.find({ targetCategoryId: categoryId, isActive: true })
+    let batches = await Batch.find({ targetCategoryId: categoryId, isActive: true })
       .sort({ order: 1 })
       .lean();
+
+    if (batches.length === 0) {
+      batches = await Batch.find({ isActive: true })
+        .sort({ order: 1 })
+        .lean();
+    }
 
     try {
       if (redisClient.status === 'ready' && batches.length > 0) {
@@ -121,6 +127,28 @@ export class CategoryService {
     }
     await this.clearCategoryCache();
     return batch;
+  }
+
+  /**
+   * ADMIN: Delete Target Category
+   */
+  static async deleteCategory(id: string): Promise<void> {
+    const category = await TargetCategory.findByIdAndDelete(id);
+    if (!category) {
+      throw new AppError('Target Category not found', 404);
+    }
+    await this.clearCategoryCache();
+  }
+
+  /**
+   * ADMIN: Delete Batch
+   */
+  static async deleteBatch(id: string): Promise<void> {
+    const batch = await Batch.findByIdAndDelete(id);
+    if (!batch) {
+      throw new AppError('Batch not found', 404);
+    }
+    await this.clearCategoryCache();
   }
 
   /**

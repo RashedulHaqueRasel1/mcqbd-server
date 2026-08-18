@@ -81,3 +81,29 @@ export const updateBatch = async (req: Request, res: Response, next: NextFunctio
     next(error);
   }
 };
+
+export const deleteCategory = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    await CategoryService.deleteCategory(id);
+    res.status(200).json({
+      success: true,
+      message: 'Target Category deleted successfully by Admin',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteBatch = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    await CategoryService.deleteBatch(id);
+    res.status(200).json({
+      success: true,
+      message: 'Batch deleted successfully by Admin',
+    });
+  } catch (error) {
+    next(error);
+  }
+};

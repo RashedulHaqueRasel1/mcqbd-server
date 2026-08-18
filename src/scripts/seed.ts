@@ -3,6 +3,7 @@ import { connectDB, disconnectDB } from '../config/db.config.js';
 import { TargetCategory } from '../models/targetCategory.model.js';
 import { Batch } from '../models/batch.model.js';
 import { User } from '../models/user.model.js';
+import { Post } from '../models/post.model.js';
 import { logger } from '../utils/logger.js';
 
 export const seedDatabase = async () => {
@@ -184,9 +185,9 @@ export const seedDatabase = async () => {
       await adminExists.save();
     }
 
-    // 4. Seed Default Sample Student Account (@rasel_mcqbd)
-    const studentExists = await User.findOne({ mobile: '01712345678' });
-    if (!studentExists) {
+    // 4. Seed Default Sample Student Accounts
+    const student1 = await User.findOne({ mobile: '01712345678' });
+    if (!student1) {
       await User.create({
         name: 'Rashedul Haque Rasel',
         username: '@rasel_mcqbd',
@@ -202,15 +203,134 @@ export const seedDatabase = async () => {
         rankPosition: 128,
         totalTestsTaken: 24,
         accuracyPercent: 88,
-        batch: '৪৬তম বিসিএস',
+        batch: 'HSC 2026',
         targetCategoryId: admissionCat?._id,
         batchId: defaultBatchId,
         isVerified: true,
       });
-      logger.info('✅ Default Student user created (username: @rasel_mcqbd, mobile: 01712345678, pass: 123456)');
-    } else if (!studentExists.username) {
-      studentExists.username = '@rasel_mcqbd';
-      await studentExists.save();
+      logger.info('✅ Student 1 created (username: @rasel_mcqbd, mobile: 01712345678, pass: 123456)');
+    }
+
+    const student2 = await User.findOne({ mobile: '01812345678' });
+    if (!student2) {
+      await User.create({
+        name: 'Tanvir Hossain',
+        username: '@tanvir_admission',
+        mobile: '01812345678',
+        email: 'tanvir@gmail.com',
+        password: '123456',
+        role: 'student',
+        bio: 'Dreaming of DU Ka Unit Admission 🎓',
+        points: 1850,
+        followers: [],
+        following: [],
+        streakDays: 14,
+        rankPosition: 45,
+        totalTestsTaken: 36,
+        accuracyPercent: 92,
+        batch: 'HSC 2026',
+        targetCategoryId: admissionCat?._id,
+        batchId: defaultBatchId,
+        isVerified: true,
+      });
+      logger.info('✅ Student 2 created (username: @tanvir_admission, mobile: 01812345678)');
+    }
+
+    const student3 = await User.findOne({ mobile: '01798765432' });
+    if (!student3) {
+      await User.create({
+        name: 'Sadia Rahman',
+        username: '@sadia_bcs',
+        mobile: '01798765432',
+        email: 'sadia.bcs@gmail.com',
+        password: '123456',
+        role: 'student',
+        bio: '47th BCS Preliminary Target 📚✨',
+        points: 3420,
+        followers: [],
+        following: [],
+        streakDays: 42,
+        rankPosition: 12,
+        totalTestsTaken: 89,
+        accuracyPercent: 95,
+        batch: '47th BCS',
+        targetCategoryId: admissionCat?._id,
+        batchId: defaultBatchId,
+        isVerified: true,
+      });
+      logger.info('✅ Student 3 created (username: @sadia_bcs, mobile: 01798765432)');
+    }
+
+    // 5. Seed Real Community MCQ Posts
+    const userRasel = await User.findOne({ username: '@rasel_mcqbd' });
+    const userTanvir = await User.findOne({ username: '@tanvir_admission' });
+    const userSadia = await User.findOne({ username: '@sadia_bcs' });
+
+    if (userRasel && userTanvir && userSadia) {
+      await Post.deleteMany({});
+      await Post.create([
+        {
+          author: userRasel._id,
+          question: '‘চর্যাপদ’ কোন ছন্দে রচিত?',
+          options: ['অক্ষরবৃত্ত ছন্দ', 'মাত্রাবৃত্ত ছন্দ', 'মাত্রাবৃত্ত বা পদাকুলক ছন্দ', 'স্বরবৃত্ত ছন্দ'],
+          correctOptionIndex: 2,
+          subject: 'bengali',
+          explanation: 'চর্যাপদ প্রাচীন বাংলার মাত্রাবৃত্ত ছন্দে রচিত, যা পদাকুলক ছন্দ নামে পরিচিত।',
+          difficulty: 'medium',
+          status: 'approved',
+          likesCount: 14,
+          commentsCount: 3,
+        },
+        {
+          author: userTanvir._id,
+          question: 'Which one is the correct spelling?',
+          options: ['Bureaucrasy', 'Bureaucracy', 'Beurocracy', 'Beaurocracy'],
+          correctOptionIndex: 1,
+          subject: 'english',
+          explanation: 'The correct spelling is Bureaucracy (আমলাতন্ত্র)।',
+          difficulty: 'easy',
+          status: 'approved',
+          likesCount: 22,
+          commentsCount: 5,
+        },
+        {
+          author: userSadia._id,
+          question: 'বাংলাদেশের সংবিধান কত তারিখে গণপরিষদে গৃহীত হয়?',
+          options: ['১৬ ডিসেম্বর ১৯৭১', '৪ নভেম্বর ১৯৭২', '২৬ মার্চ ১৯৭২', '১৬ ডিসেম্বর ১৯৭২'],
+          correctOptionIndex: 1,
+          subject: 'bd',
+          explanation: '১৯৭২ সালের ৪ নভেম্বর গণপরিষদে বাংলাদেশের সংবিধান গৃহীত হয়।',
+          difficulty: 'medium',
+          status: 'approved',
+          likesCount: 38,
+          commentsCount: 7,
+        },
+        {
+          author: userRasel._id,
+          question: '১ থেকে ১০০ পর্যন্ত মৌলিক সংখ্যা কয়টি?',
+          options: ['২০টি', '২৫টি', '২৬টি', '৩০টি'],
+          correctOptionIndex: 1,
+          subject: 'math',
+          explanation: '১ থেকে ১০০ পর্যন্ত মোট ২৫টি মৌলিক সংখ্যা রয়েছে। (সূত্র: ৪৪২২৩২২২১)।',
+          difficulty: 'easy',
+          status: 'approved',
+          likesCount: 45,
+          commentsCount: 12,
+        },
+        {
+          author: userSadia._id,
+          question: 'নিচের কোনটি কম্পিউটারের অস্থায়ী মেমোরি (Volatile Memory)?',
+          options: ['ROM', 'RAM', 'Hard Disk', 'SSD'],
+          correctOptionIndex: 1,
+          subject: 'ict',
+          explanation: 'RAM (Random Access Memory) একটি অস্থায়ী বা ভোলাটাইল মেমোরি। বিদ্যুৎ চলে গেলে এর তথ্য মুছে যায়।',
+          difficulty: 'easy',
+          status: 'approved',
+          likesCount: 19,
+          commentsCount: 4,
+        },
+      ]);
+      logger.info('✅ Seeded 5 real Community MCQ posts into MongoDB.');
     }
 
     logger.info('🎉 Seeding completed successfully!');

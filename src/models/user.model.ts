@@ -34,6 +34,7 @@ export interface IUser extends Document {
   isVerified: boolean;
   isActive: boolean;
   isDeactivated: boolean;
+  isDeleted: boolean;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
@@ -88,6 +89,7 @@ const UserSchema: Schema = new Schema<IUser>(
     isVerified: { type: Boolean, default: true },
     isActive: { type: Boolean, default: true, index: true },
     isDeactivated: { type: Boolean, default: false, index: true },
+    isDeleted: { type: Boolean, default: false, index: true },
   },
   {
     timestamps: true,
@@ -98,6 +100,7 @@ const UserSchema: Schema = new Schema<IUser>(
 UserSchema.index({ username: 1, isActive: 1 });
 UserSchema.index({ mobile: 1, isActive: 1 });
 UserSchema.index({ email: 1, isActive: 1 });
+UserSchema.index({ isDeleted: 1, isActive: 1 });
 
 // Pre-save hook to hash password securely
 UserSchema.pre<IUser>('save', async function (next) {
