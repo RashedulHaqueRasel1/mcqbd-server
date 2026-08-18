@@ -1,5 +1,6 @@
 import { Post, IPost } from '../models/post.model.js';
 import { User } from '../models/user.model.js';
+import { Comment } from '../models/comment.model.js';
 import { AppError } from '../utils/appError.js';
 import { sendPostSuspendedEmail } from '../utils/email.util.js';
 import { socketService } from '../socket/socket.service.js';
@@ -70,7 +71,7 @@ export class PostService {
     const limit = Math.min(50, Math.max(1, Number(query.limit) || 10));
     const skip = (page - 1) * limit;
 
-    const filter: any = { status: 'approved' };
+    const filter: any = { status: 'approved', isDeleted: { $ne: true } };
     if (query.subject && query.subject !== 'all') {
       filter.subject = query.subject;
     }
@@ -117,7 +118,7 @@ export class PostService {
     }
 
     const post = await Post.findById(postId).populate('author', 'name username avatarUrl isVerified points');
-    if (!post) {
+    if (!post || post.isDeleted) {
       throw new AppError('MCQ Post not found', 404);
     }
 
@@ -228,11 +229,83 @@ export class PostService {
   }
 
   /**
-   * Delete MCQ Post (Author or Admin)
+   * Save / Bookmark (or Unsave) an MCQ Post
+   */
+  static async savePost(postId: string, userId: string) {
+    if (!mongoose.Types.ObjectId.isValid(postId)) {
+      throw new AppError('Invalid post ID', 400);
+    }
+
+    const post = await Post.findById(postId);
+    if (!post) {
+      throw new AppError('MCQ Post not found', 404);
+    }
+
+    const userObjId = new mongoose.Types.ObjectId(userId);
+    const postObjId = new mongoose.Types.ObjectId(postId);
+    const hasSaved = Array.isArray(post.saves) && post.saves.some((id) => id.toString() === userId);
+
+    if (hasSaved) {
+      post.saves = post.saves.filter((id) => id.toString() !== userId);
+      post.savesCount = Math.max(0, post.savesCount - 1);
+      await User.findByIdAndUpdate(userId, { $pull: { savedPosts: postObjId } });
+    } else {
+      if (!Array.isArray(post.saves)) {
+        post.saves = [];
+      }
+      post.saves.push(userObjId);
+      post.savesCount += 1;
+      await User.findByIdAndUpdate(userId, { $addToSet: { savedPosts: postObjId } });
+    }
+
+    await post.save();
+
+    return {
+      saved: !hasSaved,
+      savesCount: post.savesCount,
+    };
+  }
+
+  /**
+   * Update MCQ Post (Author only)
+   */
+  static async updatePost(postId: string, userId: string, payload: Partial<CreatePostPayload>): Promise<IPost> {
+    const post = await Post.findById(postId);
+    if (!post) {
+      throw new AppError('MCQ Post not found', 404);
+    }
+
+    if (post.author.toString() !== userId) {
+      throw new AppError('You do not have permission to edit this post', 403);
+    }
+
+    if (payload.question && payload.question.trim()) {
+      post.question = payload.question.trim();
+    }
+    if (payload.options && payload.options.length === 4) {
+      post.options = payload.options.map((opt) => opt.trim()) as [string, string, string, string];
+    }
+    if (payload.correctOptionIndex !== undefined && payload.correctOptionIndex >= 0 && payload.correctOptionIndex <= 3) {
+      post.correctOptionIndex = payload.correctOptionIndex;
+    }
+    if (payload.subject && payload.subject.trim()) {
+      post.subject = payload.subject.trim();
+    }
+    if (payload.explanation !== undefined) {
+      post.explanation = payload.explanation.trim();
+    }
+
+    await post.save();
+    await post.populate('author', 'name username avatarUrl isVerified points');
+    return post;
+  }
+
+  /**
+   * Soft Delete MCQ Post (Author or Admin)
    */
   static async deletePost(postId: string, userId: string, isAdmin: boolean = false): Promise<void> {
     const post = await Post.findById(postId);
-    if (!post) {
+    if (!post || post.isDeleted) {
       throw new AppError('MCQ Post not found', 404);
     }
 
@@ -240,7 +313,49 @@ export class PostService {
       throw new AppError('You do not have permission to delete this post', 403);
     }
 
-    await Post.findByIdAndDelete(postId);
+    post.isDeleted = true;
+    post.deletedAt = new Date();
+    await post.save();
+  }
+
+  /**
+   * ADMIN: Get all soft-deleted MCQ posts archive with full comments history
+   */
+  static async getDeletedPosts(): Promise<any[]> {
+    const posts = await Post.find({ isDeleted: true })
+      .sort({ deletedAt: -1 })
+      .populate('author', 'name username email mobile avatarUrl points')
+      .lean();
+
+    const postsWithComments = await Promise.all(
+      posts.map(async (post) => {
+        const comments = await Comment.find({ postId: post._id })
+          .sort({ createdAt: 1 })
+          .populate('author', 'name username avatarUrl mobile email points')
+          .lean();
+        return {
+          ...post,
+          commentsList: comments,
+        };
+      })
+    );
+
+    return postsWithComments;
+  }
+
+  /**
+   * ADMIN: Restore a soft-deleted MCQ post
+   */
+  static async restorePost(postId: string): Promise<IPost> {
+    const post = await Post.findById(postId);
+    if (!post) {
+      throw new AppError('MCQ Post not found', 404);
+    }
+
+    post.isDeleted = false;
+    post.deletedAt = undefined;
+    await post.save();
+    return post;
   }
 
   /**

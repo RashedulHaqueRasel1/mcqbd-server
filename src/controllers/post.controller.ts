@@ -91,6 +91,46 @@ export const likePost = async (req: AuthenticatedRequest, res: Response, next: N
   }
 };
 
+export const savePost = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Unauthorized' });
+      return;
+    }
+
+    const id = req.params.id as string;
+    const result = await PostService.savePost(id, userId);
+    res.status(200).json({
+      success: true,
+      message: result.saved ? 'Post bookmarked' : 'Post removed from bookmarks',
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updatePost = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Unauthorized' });
+      return;
+    }
+
+    const id = req.params.id as string;
+    const post = await PostService.updatePost(id, userId, req.body);
+    res.status(200).json({
+      success: true,
+      message: 'MCQ Post updated successfully',
+      data: post,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const deletePost = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const userId = req.user?.userId;
@@ -122,6 +162,33 @@ export const suspendPost = async (req: AuthenticatedRequest, res: Response, next
     res.status(200).json({
       success: true,
       message: 'Post suspended successfully and email notification sent to author',
+      data: post,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getDeletedPosts = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const posts = await PostService.getDeletedPosts();
+    res.status(200).json({
+      success: true,
+      message: 'Soft-deleted posts archive fetched successfully',
+      data: posts,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const restorePost = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    const post = await PostService.restorePost(id);
+    res.status(200).json({
+      success: true,
+      message: 'Post restored successfully',
       data: post,
     });
   } catch (error) {

@@ -13,6 +13,15 @@ import {
   getAdminSettings,
   updateAdminSettings,
 } from '../controllers/admin.controller.js';
+import {
+  getAllReports,
+  updateReportStatus,
+  sendReportNotice,
+} from '../controllers/report.controller.js';
+import {
+  getDeletedPosts,
+  restorePost,
+} from '../controllers/post.controller.js';
 
 const router = Router();
 
@@ -22,6 +31,13 @@ router.get('/users', getAdminUsersList);
 router.get('/settings', getAdminSettings);
 router.patch('/settings', updateAdminSettings);
 router.post('/settings', updateAdminSettings);
+
+// Admin Question Reports & Soft-deleted Posts Archive APIs
+router.get('/reports/questions', getAllReports);
+router.patch('/reports/questions/:id', updateReportStatus);
+router.post('/reports/notice', sendReportNotice);
+router.get('/posts/deleted', getDeletedPosts);
+router.patch('/posts/deleted/:id/restore', restorePost);
 
 // Admin dynamic category & batch management APIs
 router.post('/categories', createCategory);

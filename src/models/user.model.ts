@@ -29,6 +29,7 @@ export interface IUser extends Document {
   bio: string;
   followers: mongoose.Types.ObjectId[];
   following: mongoose.Types.ObjectId[];
+  savedPosts: mongoose.Types.ObjectId[];
   privacySettings: IPrivacySettings;
   isTwoFactorEnabled: boolean;
   isVerified: boolean;
@@ -75,6 +76,7 @@ const UserSchema: Schema = new Schema<IUser>(
     bio: { type: String, default: 'MCQ BD Candidate' },
     followers: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     following: [{ type: Schema.Types.ObjectId, ref: 'User' }],
+    savedPosts: [{ type: Schema.Types.ObjectId, ref: 'Post' }],
     privacySettings: {
       type: PrivacySettingsSchema,
       default: () => ({

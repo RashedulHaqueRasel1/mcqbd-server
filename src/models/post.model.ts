@@ -24,6 +24,8 @@ export interface IPost extends Document {
   likes: mongoose.Types.ObjectId[];
   saves: mongoose.Types.ObjectId[];
   voters: IVoter[];
+  isDeleted: boolean;
+  deletedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -77,6 +79,8 @@ const PostSchema: Schema = new Schema<IPost>(
     likes: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     saves: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     voters: [VoterSchema],
+    isDeleted: { type: Boolean, default: false, index: true },
+    deletedAt: { type: Date },
   },
   {
     timestamps: true,
@@ -84,7 +88,7 @@ const PostSchema: Schema = new Schema<IPost>(
 );
 
 PostSchema.index({ createdAt: -1 });
-PostSchema.index({ status: 1, createdAt: -1 });
-PostSchema.index({ author: 1, status: 1, createdAt: -1 });
+PostSchema.index({ status: 1, isDeleted: 1, createdAt: -1 });
+PostSchema.index({ author: 1, status: 1, isDeleted: 1, createdAt: -1 });
 
 export const Post = mongoose.model<IPost>('Post', PostSchema);

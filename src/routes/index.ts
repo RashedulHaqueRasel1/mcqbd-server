@@ -6,6 +6,7 @@ import adminRoutes from './admin.routes.js';
 import userRoutes from './user.routes.js';
 import postRoutes from './post.routes.js';
 import commentRoutes from './comment.routes.js';
+import reportRoutes from './report.routes.js';
 
 const router = Router();
 
@@ -17,5 +18,6 @@ router.use('/categories', categoryRoutes);
 router.use('/admin', adminRoutes);
 router.use('/posts', postRoutes);
 router.use('/comments', commentRoutes);
+router.use('/reports', reportRoutes);
 
 export default router;
