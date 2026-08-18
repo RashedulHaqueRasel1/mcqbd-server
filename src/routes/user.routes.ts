@@ -12,13 +12,13 @@ import {
   deactivateAccount,
   deleteAccount,
 } from '../controllers/user.controller.js';
-import { authenticateToken } from '../middlewares/auth.middleware.js';
+import { authenticateToken, optionalAuth } from '../middlewares/auth.middleware.js';
 
 const router = Router();
 
 // Public User Routes
 router.get('/check-username', checkUsername);
-router.get('/:idOrUsername', getUserProfile);
+router.get('/:idOrUsername', optionalAuth, getUserProfile);
 router.get('/:idOrUsername/followers', getFollowers);
 router.get('/:idOrUsername/following', getFollowing);
 

@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import { User, IUser, IPrivacySettings } from '../models/user.model.js';
+import { Post } from '../models/post.model.js';
 import { AppError } from '../utils/appError.js';
+import { socketService } from '../socket/socket.service.js';
 
 export class UserService {
   /**
@@ -56,6 +58,39 @@ export class UserService {
       delete (user as any).accuracyPercent;
       delete (user as any).totalTestsTaken;
     }
+
+    const targetUserIdStr = (user._id as any).toString();
+    const userObjId = new mongoose.Types.ObjectId(targetUserIdStr);
+
+    // Calculate dynamic stats across all posts authored by this user
+    const postsCount = await Post.countDocuments({ author: userObjId, status: 'approved' });
+    const totalLikes = await Post.aggregate([
+      { $match: { author: userObjId } },
+      { $group: { _id: null, total: { $sum: '$likesCount' } } },
+    ]);
+    const computedLikes = totalLikes[0]?.total || 0;
+
+    const followerIds: string[] = Array.isArray(user.followers)
+      ? user.followers.map((f: any) => (typeof f === 'string' ? f : (f?._id || f)?.toString()))
+      : [];
+    const followingIds: string[] = Array.isArray(user.following)
+      ? user.following.map((f: any) => (typeof f === 'string' ? f : (f?._id || f)?.toString()))
+      : [];
+
+    const followersCount = followerIds.length;
+    const followingCount = followingIds.length;
+
+    const isFollowing = Boolean(
+      requesterUserId && followerIds.includes(requesterUserId)
+    );
+
+    (user as any).postsCount = postsCount;
+    (user as any).likesCount = computedLikes;
+    (user as any).followersCount = followersCount;
+    (user as any).followingCount = followingCount;
+    (user as any).isFollowing = isFollowing;
+    (user as any).followers = followerIds;
+    (user as any).following = followingIds;
 
     return user as any;
   }
@@ -154,12 +189,20 @@ export class UserService {
       throw new AppError('আপনি নিজেকে ফলো করতে পারবেন না', 400);
     }
 
-    await User.findByIdAndUpdate(currentUserId, {
-      $addToSet: { following: targetUserId },
-    });
+    const [updatedFollower, updatedTarget] = await Promise.all([
+      User.findByIdAndUpdate(currentUserId, { $addToSet: { following: targetUserId } }, { new: true }),
+      User.findByIdAndUpdate(targetUserId, { $addToSet: { followers: currentUserId } }, { new: true }),
+    ]);
 
-    await User.findByIdAndUpdate(targetUserId, {
-      $addToSet: { followers: currentUserId },
+    const followerCount = updatedTarget?.followers?.length || 0;
+    const followingCount = updatedFollower?.following?.length || 0;
+
+    socketService.emitUserFollowUpdated({
+      targetUserId,
+      followerUserId: currentUserId,
+      isFollowing: true,
+      targetFollowersCount: followerCount,
+      followerFollowingCount: followingCount,
     });
 
     return { isFollowing: true };
@@ -172,12 +215,20 @@ export class UserService {
     const targetUser = await this.getUserByIdOrUsername(targetIdOrUsername);
     const targetUserId = (targetUser._id as any).toString();
 
-    await User.findByIdAndUpdate(currentUserId, {
-      $pull: { following: targetUserId },
-    });
+    const [updatedFollower, updatedTarget] = await Promise.all([
+      User.findByIdAndUpdate(currentUserId, { $pull: { following: targetUserId } }, { new: true }),
+      User.findByIdAndUpdate(targetUserId, { $pull: { followers: currentUserId } }, { new: true }),
+    ]);
 
-    await User.findByIdAndUpdate(targetUserId, {
-      $pull: { followers: currentUserId },
+    const followerCount = updatedTarget?.followers?.length || 0;
+    const followingCount = updatedFollower?.following?.length || 0;
+
+    socketService.emitUserFollowUpdated({
+      targetUserId,
+      followerUserId: currentUserId,
+      isFollowing: false,
+      targetFollowersCount: followerCount,
+      followerFollowingCount: followingCount,
     });
 
     return { isFollowing: false };

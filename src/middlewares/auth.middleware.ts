@@ -26,6 +26,24 @@ export const authenticateToken = (
   }
 };
 
+export const optionalAuth = (
+  req: AuthenticatedRequest,
+  _res: Response,
+  next: NextFunction
+): void => {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.split(' ')[1];
+    try {
+      const decoded = verifyAccessToken(token);
+      req.user = decoded;
+    } catch (error) {
+      // Ignore token verification errors for optional authentication
+    }
+  }
+  next();
+};
+
 export const restrictTo = (...roles: string[]) => {
   return (req: AuthenticatedRequest, _res: Response, next: NextFunction): void => {
     if (!req.user || !roles.includes(req.user.role)) {

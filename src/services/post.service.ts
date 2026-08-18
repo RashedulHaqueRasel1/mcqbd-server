@@ -2,6 +2,7 @@ import { Post, IPost } from '../models/post.model.js';
 import { User } from '../models/user.model.js';
 import { AppError } from '../utils/appError.js';
 import { sendPostSuspendedEmail } from '../utils/email.util.js';
+import { socketService } from '../socket/socket.service.js';
 import mongoose from 'mongoose';
 
 export interface CreatePostPayload {
@@ -46,6 +47,9 @@ export class PostService {
 
     // Populate author details
     await post.populate('author', 'name username avatarUrl isVerified points');
+
+    // Emit socket event for real-time feed update
+    socketService.emitPostCreated(post);
 
     return post;
   }
@@ -197,6 +201,25 @@ export class PostService {
     }
 
     await post.save();
+
+    const authorIdStr = authorId?.toString?.() || authorId;
+    let authorTotalLikes = 0;
+    if (authorIdStr && mongoose.Types.ObjectId.isValid(authorIdStr)) {
+      const totalRes = await Post.aggregate([
+        { $match: { author: new mongoose.Types.ObjectId(authorIdStr) } },
+        { $group: { _id: null, total: { $sum: '$likesCount' } } },
+      ]);
+      authorTotalLikes = totalRes[0]?.total || 0;
+    }
+
+    socketService.emitPostLikeUpdated({
+      postId: post._id.toString(),
+      likesCount: post.likesCount,
+      likedByUserId: userId,
+      authorId: authorIdStr,
+      isLiked: !hasLiked,
+      authorTotalLikes,
+    });
 
     return {
       liked: !hasLiked,

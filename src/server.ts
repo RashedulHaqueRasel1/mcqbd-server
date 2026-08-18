@@ -5,6 +5,9 @@ import { connectRedis, disconnectRedis } from './config/redis.config.js';
 import { initSampleWorker } from './queues/workers/sample.worker.js';
 import { logger } from './utils/logger.js';
 
+import http from 'http';
+import { socketService } from './socket/socket.service.js';
+
 const startServer = async () => {
   logger.info('Starting MCQ BD Backend Server initialization...');
 
@@ -15,14 +18,18 @@ const startServer = async () => {
   // 2. Initialize Background Worker System
   const worker = initSampleWorker();
 
-  // 3. Create Express Application
+  // 3. Create Express Application & HTTP Server
   const app = createApp();
+  const server = http.createServer(app);
 
-  // 4. Start HTTP Server
-  const server = app.listen(ENV.PORT, () => {
+  // 4. Initialize Socket.io Server
+  socketService.init(server);
+
+  // 5. Start HTTP & Socket Server
+  server.listen(ENV.PORT, () => {
     logger.info(`=======================================================`);
     logger.info(`🚀 MCQ BD Server running in [${ENV.NODE_ENV}] mode`);
-    logger.info(`🌐 HTTP Server: http://localhost:${ENV.PORT}`);
+    logger.info(`🌐 HTTP & Socket Server: http://localhost:${ENV.PORT}`);
     logger.info(`📜 Scalar API Docs: http://localhost:${ENV.PORT}/reference`);
     logger.info(`🩺 Health Check: http://localhost:${ENV.PORT}/api/v1/health`);
     logger.info(`=======================================================`);

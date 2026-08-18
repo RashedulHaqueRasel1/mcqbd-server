@@ -1,7 +1,9 @@
+import mongoose from 'mongoose';
 import { User, IUser } from '../models/user.model.js';
 import { OtpSession } from '../models/otpSession.model.js';
 import { TargetCategory } from '../models/targetCategory.model.js';
 import { Batch } from '../models/batch.model.js';
+import { Post } from '../models/post.model.js';
 import { AppError } from '../utils/appError.js';
 import { ENV } from '../config/env.config.js';
 import { generateAccessToken, generateRefreshToken } from '../utils/jwt.util.js';
@@ -290,6 +292,29 @@ export class AuthService {
       throw new AppError('ইউজার প্রোফাইল পাওয়া যায়নি', 404);
     }
 
-    return user as any;
+    const userObjId = new mongoose.Types.ObjectId(userId.toString());
+
+    // Calculate total posts count authored by this user
+    const postsCount = await Post.countDocuments({ author: userObjId, status: 'approved' });
+
+    // Calculate actual total likes count across all posts authored by this user
+    const totalLikes = await Post.aggregate([
+      { $match: { author: userObjId } },
+      { $group: { _id: null, total: { $sum: '$likesCount' } } },
+    ]);
+    const computedLikes = totalLikes[0]?.total || 0;
+
+    const followersCount = Array.isArray(user.followers) ? user.followers.length : 0;
+    const followingCount = Array.isArray(user.following) ? user.following.length : 0;
+
+    return {
+      ...user,
+      postsCount,
+      likesCount: computedLikes,
+      followersCount,
+      followingCount,
+      followers: followersCount,
+      following: followingCount,
+    } as any;
   }
 }
