@@ -92,6 +92,7 @@ export class UserService {
     (user as any).isFollowing = isFollowing;
     (user as any).followers = followerIds;
     (user as any).following = followingIds;
+    (user as any).canViewFollowList = isSelf || privacy.showFollowList === true;
 
     return user as any;
   }
@@ -238,8 +239,17 @@ export class UserService {
   /**
    * Get Followers List (Excludes deleted users)
    */
-  static async getFollowers(idOrUsername: string): Promise<Partial<IUser>[]> {
+  static async getFollowers(idOrUsername: string, requestingUserId?: string): Promise<Partial<IUser>[]> {
     const targetUser = await this.getUserByIdOrUsername(idOrUsername);
+    const targetUserId = (targetUser._id as any).toString();
+    const isOwner = requestingUserId && String(requestingUserId) === targetUserId;
+
+    const isPublic = targetUser.privacySettings?.showFollowList === true;
+
+    if (!isOwner && !isPublic) {
+      throw new AppError('🔒 এই ইউজারের ফলোয়ার্স তালিকা গোপন রাখা হয়েছে', 403);
+    }
+
     const user = await User.findById(targetUser._id)
       .populate({
         path: 'followers',
@@ -254,8 +264,17 @@ export class UserService {
   /**
    * Get Following List (Excludes deleted users)
    */
-  static async getFollowing(idOrUsername: string): Promise<Partial<IUser>[]> {
+  static async getFollowing(idOrUsername: string, requestingUserId?: string): Promise<Partial<IUser>[]> {
     const targetUser = await this.getUserByIdOrUsername(idOrUsername);
+    const targetUserId = (targetUser._id as any).toString();
+    const isOwner = requestingUserId && String(requestingUserId) === targetUserId;
+
+    const isPublic = targetUser.privacySettings?.showFollowList === true;
+
+    if (!isOwner && !isPublic) {
+      throw new AppError('🔒 এই ইউজারের ফলোয়িং তালিকা গোপন রাখা হয়েছে', 403);
+    }
+
     const user = await User.findById(targetUser._id)
       .populate({
         path: 'following',
@@ -311,64 +330,9 @@ export class UserService {
     }
 
     const userObjId = new mongoose.Types.ObjectId(userId);
-    let transactions = await PointTransaction.find({ user: userObjId })
+    const transactions = await PointTransaction.find({ user: userObjId })
       .sort({ createdAt: -1 })
       .lean();
-
-    // Seed initial points transactions if user has no transactions yet
-    if (!transactions || transactions.length === 0) {
-      const initialSeed = [
-        {
-          user: userObjId,
-          title: 'নতুন একাউন্ট স্বাগতম বোনাস',
-          category: 'স্বাগতম পুরষ্কার',
-          amount: 50,
-          type: 'earn',
-          description: 'MCQ BD প্ল্যাটফর্মে নতুন অ্যাকাউন্ট তৈরি করার স্বাগতম উপহার।',
-          referenceId: 'WELCOME-50',
-          iconName: 'trophy-outline',
-          createdAt: new Date(Date.now() - 3 * 86400000),
-        },
-        {
-          user: userObjId,
-          title: 'MCQ প্রশ্নের সঠিক উত্তর',
-          category: 'পদার্থবিজ্ঞান • ভেক্টর',
-          amount: 10,
-          type: 'earn',
-          description: 'পদার্থবিজ্ঞান বিষয়ের প্রশ্ন চর্চা করে সঠিক উত্তর দেওয়ায় অর্জিত হয়েছে।',
-          referenceId: 'MCQ-8492',
-          iconName: 'school-outline',
-          createdAt: new Date(Date.now() - 2 * 86400000),
-        },
-        {
-          user: userObjId,
-          title: 'কমিউনিটি পোস্টে লাইক লাভ',
-          category: 'কমিউনিটি এঙ্গেজমেন্ট',
-          amount: 1,
-          type: 'earn',
-          description: 'আপনার শেয়ারকৃত গণিত শর্টকার্ট পোস্টটিতে শিক্ষার্থী লাইক প্রদান করেছেন।',
-          referenceId: 'POST-3910',
-          iconName: 'heart-outline',
-          createdAt: new Date(Date.now() - 1 * 86400000),
-        },
-        {
-          user: userObjId,
-          title: 'ডেইলি লগইন স্ট্রিক বোনাস',
-          category: 'দৈনিক পুরষ্কার',
-          amount: 5,
-          type: 'earn',
-          description: 'অ্যাপে নিয়মিত সক্রিয় থেকে কুইজ চর্চা করার উপহার।',
-          referenceId: 'STREAK-BONUS',
-          iconName: 'flame-outline',
-          createdAt: new Date(Date.now() - 1200000),
-        },
-      ];
-
-      await PointTransaction.insertMany(initialSeed);
-      transactions = await PointTransaction.find({ user: userObjId })
-        .sort({ createdAt: -1 })
-        .lean();
-    }
 
     const user = await User.findById(userId).select('points').lean();
     const currentPoints = user?.points ?? 66;
@@ -409,6 +373,43 @@ export class UserService {
       totalEarned,
       totalDeducted,
       transactions: formattedTransactions,
+    };
+  }
+
+  /**
+   * Unlock Model Test Exam (-20 Points)
+   */
+  static async unlockModelTest(userId: string, examId?: string) {
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      throw new AppError('Invalid user ID', 400);
+    }
+
+    const user = await User.findById(userId);
+    if (!user || user.isDeleted) {
+      throw new AppError('ইউজার পাওয়া যায়নি', 404);
+    }
+
+    if (user.points < 20) {
+      throw new AppError('পয়েন্ট অপর্যাপ্ত! মডেল টেস্ট আনলক করতে কমপক্ষে ২০ পয়েন্ট প্রয়োজন।', 400);
+    }
+
+    user.points -= 20;
+    await user.save();
+
+    await PointTransaction.create({
+      user: new mongoose.Types.ObjectId(userId),
+      title: 'মডেল টেস্ট আনলক ফি',
+      category: 'পরীক্ষা প্রস্তুতি',
+      amount: -20,
+      type: 'deduct',
+      description: 'মডেল টেস্ট আনলক করায় অ্যাকাউন্ট থেকে ২০ পয়েন্ট কর্তন করা হয়েছে।',
+      referenceId: examId ? `UNLOCK-${examId}` : `UNLOCK-${Date.now()}`,
+      iconName: 'trophy-outline',
+    });
+
+    return {
+      points: user.points,
+      message: 'মডেল টেস্ট সফলভাবে আনলক করা হয়েছে (-২০ পয়েন্ট)!',
     };
   }
 }

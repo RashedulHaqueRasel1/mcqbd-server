@@ -123,15 +123,19 @@ export class PostService {
       Post.countDocuments(filter),
     ]);
 
-    const processedPosts = posts.map((post: any) => {
-      const { totalVotes, optionVoteCounts, optionPercentages } = calculateOptionStats(post.voters || []);
-      return {
-        ...post,
-        votersCount: totalVotes,
-        optionVoteCounts,
-        optionPercentages,
-      };
-    });
+    const processedPosts = await Promise.all(
+      posts.map(async (post: any) => {
+        const { totalVotes, optionVoteCounts, optionPercentages } = calculateOptionStats(post.voters || []);
+        const actualCommentsCount = await Comment.countDocuments({ postId: post._id });
+        return {
+          ...post,
+          commentsCount: actualCommentsCount,
+          votersCount: totalVotes,
+          optionVoteCounts,
+          optionPercentages,
+        };
+      })
+    );
 
     return {
       posts: processedPosts,
@@ -200,20 +204,6 @@ export class PostService {
         votedAt: new Date(),
       });
 
-      // Reward points to user for participating first time
-      if (isCorrect) {
-        await User.findByIdAndUpdate(userId, { $inc: { points: 10 } });
-        await PointTransaction.create({
-          user: new mongoose.Types.ObjectId(userId),
-          title: 'MCQ প্রশ্নের সঠিক উত্তর',
-          category: post.subject ? `${post.subject} • প্রশ্ন চর্চা` : 'MCQ প্র্যাকটিস',
-          amount: 10,
-          type: 'earn',
-          description: `"${post.question.substring(0, 35)}..." প্রশ্নের সঠিক উত্তর প্রদান করায় পুরস্কার।`,
-          referenceId: `MCQ-${post._id.toString().substring(0, 6)}`,
-          iconName: 'school-outline',
-        });
-      }
     }
 
     await post.save();
@@ -482,6 +472,21 @@ export class PostService {
     await post.save();
 
     const author: any = post.author;
+    if (author && author._id) {
+      // Deduct 10 points penalty for spam or rule violation
+      await User.findByIdAndUpdate(author._id, { $inc: { points: -10 } });
+      await PointTransaction.create({
+        user: author._id,
+        title: 'স্প্যাম বা নিয়মভঙ্গ পেনাল্টি',
+        category: 'অ্যাডমিন পেনাল্টি',
+        amount: -10,
+        type: 'deduct',
+        description: `নিয়মভঙ্গ বা স্প্যামের কারণে ১০ পয়েন্ট কর্তন করা হয়েছে। কারণ: ${reason.trim()}`,
+        referenceId: `PENALTY-${post._id.toString().substring(0, 6)}`,
+        iconName: 'warning-outline',
+      });
+    }
+
     if (author && author.email) {
       await sendPostSuspendedEmail(
         author.email,

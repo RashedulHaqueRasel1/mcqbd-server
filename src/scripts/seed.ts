@@ -196,7 +196,7 @@ export const seedDatabase = async () => {
         password: '123456',
         role: 'student',
         bio: '~ Silence is Luxurious 🤫👑',
-        points: 1250,
+        points: 0,
         followers: [],
         following: [],
         streakDays: 7,

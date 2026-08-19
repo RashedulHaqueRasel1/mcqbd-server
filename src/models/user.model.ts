@@ -21,6 +21,7 @@ export interface IUser extends Document {
   batch?: string;
   points: number;
   streakDays: number;
+  lastDailyCheckInDate?: Date;
   rankPosition: number;
   totalTestsTaken: number;
   accuracyPercent: number;
@@ -63,8 +64,9 @@ const UserSchema: Schema = new Schema<IUser>(
     targetCategoryId: { type: Schema.Types.ObjectId, ref: 'TargetCategory', index: true },
     batchId: { type: Schema.Types.ObjectId, ref: 'Batch', index: true },
     batch: { type: String, default: '' },
-    points: { type: Number, default: 0 },
+    points: { type: Number, default: 200 },
     streakDays: { type: Number, default: 0 },
+    lastDailyCheckInDate: { type: Date },
     rankPosition: { type: Number, default: 0 },
     totalTestsTaken: { type: Number, default: 0 },
     accuracyPercent: { type: Number, default: 0 },

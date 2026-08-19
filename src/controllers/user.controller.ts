@@ -123,10 +123,11 @@ export const unfollowUser = async (req: AuthenticatedRequest, res: Response, nex
   }
 };
 
-export const getFollowers = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+export const getFollowers = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const idOrUsername = req.params.idOrUsername as string;
-    const followers = await UserService.getFollowers(idOrUsername);
+    const requestingUserId = req.user?.userId;
+    const followers = await UserService.getFollowers(idOrUsername, requestingUserId);
     res.status(200).json({
       success: true,
       message: 'Followers list fetched successfully',
@@ -137,10 +138,11 @@ export const getFollowers = async (req: Request, res: Response, next: NextFuncti
   }
 };
 
-export const getFollowing = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+export const getFollowing = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const idOrUsername = req.params.idOrUsername as string;
-    const following = await UserService.getFollowing(idOrUsername);
+    const requestingUserId = req.user?.userId;
+    const following = await UserService.getFollowing(idOrUsername, requestingUserId);
     res.status(200).json({
       success: true,
       message: 'Following list fetched successfully',
@@ -198,6 +200,25 @@ export const getUserPointsHistory = async (req: AuthenticatedRequest, res: Respo
       success: true,
       message: 'পয়েন্ট স্টেটমেন্ট সফলভাবে উদ্ধার করা হয়েছে',
       data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const unlockModelTest = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Unauthorized' });
+      return;
+    }
+    const { examId } = req.body;
+    const result = await UserService.unlockModelTest(userId, examId);
+    res.status(200).json({
+      success: true,
+      message: result.message,
+      data: result,
     });
   } catch (error) {
     next(error);

@@ -5,55 +5,85 @@ import { AppError } from '../utils/appError.js';
 import mongoose from 'mongoose';
 
 export interface CreateReportPayload {
-  postId: string;
+  reportType?: 'post' | 'user' | 'comment';
+  postId?: string;
+  reportedUserId?: string;
+  targetId?: string;
   reason: string;
-  description: string;
+  description?: string;
   suggestedCorrectOption?: string;
 }
 
 export class ReportService {
   /**
-   * Create a new Report against an MCQ Question
+   * Create a new Report against an MCQ Question or User Profile
    */
   static async createReport(reporterId: string, payload: CreateReportPayload): Promise<IReport> {
-    const { postId, reason, description, suggestedCorrectOption } = payload;
+    const { reportType, postId, reportedUserId, targetId, reason, description, suggestedCorrectOption } = payload;
+    const isUserReport = reportType === 'user' || Boolean(reportedUserId || targetId);
 
-    if (!mongoose.Types.ObjectId.isValid(postId)) {
-      throw new AppError('Invalid post ID', 400);
-    }
     if (!reason || !reason.trim()) {
       throw new AppError('Report reason is required', 400);
     }
-    if (!description || !description.trim()) {
-      throw new AppError('Report description is required', 400);
+
+    if (isUserReport) {
+      const targetUserObjId = reportedUserId || targetId;
+      if (!targetUserObjId || !mongoose.Types.ObjectId.isValid(targetUserObjId)) {
+        throw new AppError('Invalid reported user ID', 400);
+      }
+
+      if (targetUserObjId.toString() === reporterId) {
+        throw new AppError('আপনি নিজেকে রিপোর্ট করতে পারবেন না।', 400);
+      }
+
+      const newReport = await Report.create({
+        reportType: 'user',
+        reportedUserId: new mongoose.Types.ObjectId(targetUserObjId),
+        reporterId: new mongoose.Types.ObjectId(reporterId),
+        reason: reason.trim(),
+        description: (description || reason).trim(),
+        status: 'pending',
+      });
+
+      await newReport.populate([
+        { path: 'reporterId', select: 'name username email mobile avatarUrl points bio batch' },
+        { path: 'reportedUserId', select: 'name username email mobile avatarUrl points bio batch' },
+      ]);
+
+      return newReport;
+    } else {
+      if (!postId || !mongoose.Types.ObjectId.isValid(postId)) {
+        throw new AppError('Invalid post ID', 400);
+      }
+
+      const post = await Post.findById(postId);
+      if (!post) {
+        throw new AppError('MCQ Post not found', 404);
+      }
+
+      if (post.author.toString() === reporterId) {
+        throw new AppError('আপনি নিজের তৈরি করা প্রশ্ন রিপোর্ট করতে পারবেন না।', 400);
+      }
+
+      const newReport = await Report.create({
+        reportType: 'post',
+        postId,
+        reporterId,
+        authorId: post.author,
+        reason: reason.trim(),
+        description: (description || reason).trim(),
+        suggestedCorrectOption: suggestedCorrectOption?.trim() || '',
+        status: 'pending',
+      });
+
+      await newReport.populate([
+        { path: 'postId', select: 'question options explanation subject' },
+        { path: 'reporterId', select: 'name username email mobile avatarUrl points' },
+        { path: 'authorId', select: 'name username avatarUrl points' },
+      ]);
+
+      return newReport;
     }
-
-    const post = await Post.findById(postId);
-    if (!post) {
-      throw new AppError('MCQ Post not found', 404);
-    }
-
-    if (post.author.toString() === reporterId) {
-      throw new AppError('আপনি নিজের তৈরি করা প্রশ্ন রিপোর্ট করতে পারবেন না।', 400);
-    }
-
-    const newReport = await Report.create({
-      postId,
-      reporterId,
-      authorId: post.author,
-      reason: reason.trim(),
-      description: description.trim(),
-      suggestedCorrectOption: suggestedCorrectOption?.trim() || '',
-      status: 'pending',
-    });
-
-    await newReport.populate([
-      { path: 'postId', select: 'question options explanation subject' },
-      { path: 'reporterId', select: 'name username email mobile avatarUrl points' },
-      { path: 'authorId', select: 'name username avatarUrl points' },
-    ]);
-
-    return newReport;
   }
 
   /**
@@ -68,6 +98,7 @@ export class ReportService {
       .sort({ createdAt: -1 })
       .populate('postId', 'question options explanation subject')
       .populate('reporterId', 'name username avatarUrl')
+      .populate('reportedUserId', 'name username avatarUrl')
       .populate('authorId', 'name username avatarUrl')
       .lean();
 
@@ -75,23 +106,28 @@ export class ReportService {
   }
 
   /**
-   * ADMIN: Get all reported questions with post, reporter, and author details
+   * ADMIN: Get all reported questions & user reports with full details
    */
-  static async getAllReports(query?: { status?: string }): Promise<any[]> {
+  static async getAllReports(query?: { status?: string; reportType?: string }): Promise<any[]> {
     const filter: any = {};
     if (query?.status) {
       filter.status = query.status;
+    }
+    if (query?.reportType) {
+      filter.reportType = query.reportType;
     }
 
     const reports = await Report.find(filter)
       .sort({ createdAt: -1 })
       .populate('postId', 'question options explanation subject correctOptionIndex')
-      .populate('reporterId', 'name username email mobile avatarUrl points')
+      .populate('reporterId', 'name username email mobile avatarUrl points bio batch')
+      .populate('reportedUserId', 'name username email mobile avatarUrl points bio batch')
       .populate('authorId', 'name username email avatarUrl points')
       .lean();
 
     return reports.map((r: any) => ({
       _id: r._id.toString(),
+      reportType: r.reportType || (r.reportedUserId ? 'user' : 'post'),
       questionId: r.postId?._id?.toString() || r.postId || '',
       questionText: r.postId?.question || 'প্রশ্ন তথ্য পাওয়া যায়নি',
       questionDetails: r.postId,
@@ -100,8 +136,10 @@ export class ReportService {
       userName: r.reporterId?.name || 'শিক্ষার্থী',
       userEmail: r.reporterId?.email || '',
       reporter: r.reporterId,
+      reportedUser: r.reportedUserId || r.authorId,
       author: r.authorId,
-      comment: r.description || '',
+      reason: r.reason || '',
+      comment: r.description || r.reason || '',
       suggestedCorrectOption: r.suggestedCorrectOption || '',
       status: r.status || 'pending',
       adminReply: r.adminReply || '',

@@ -4,6 +4,7 @@ import { OtpSession } from '../models/otpSession.model.js';
 import { TargetCategory } from '../models/targetCategory.model.js';
 import { Batch } from '../models/batch.model.js';
 import { Post } from '../models/post.model.js';
+import { PointTransaction } from '../models/pointTransaction.model.js';
 import { AppError } from '../utils/appError.js';
 import { ENV } from '../config/env.config.js';
 import { generateAccessToken, generateRefreshToken } from '../utils/jwt.util.js';
@@ -178,7 +179,21 @@ export class AuthService {
       targetCategoryId: targetCatId,
       batchId: batchId,
       role: 'student',
+      points: 200,
+      lastDailyCheckInDate: new Date(),
       isVerified: true,
+    });
+
+    // Create real PointTransaction entry for 200 points welcome bonus!
+    await PointTransaction.create({
+      user: newUser._id,
+      title: 'নতুন একাউন্ট স্বাগতম বোনাস',
+      category: 'রেজিস্ট্রেশন বোনাস',
+      amount: 200,
+      type: 'earn',
+      description: 'MCQ BD প্ল্যাটফর্মে সফলভাবে অ্যাকাউন্ট তৈরি করায় ২০০ ওয়েলকাম পয়েন্ট অর্জিত হয়েছে।',
+      referenceId: 'WELCOME-200',
+      iconName: 'trophy-outline',
     });
 
     const populatedUser = await User.findById(newUser._id)
@@ -290,6 +305,41 @@ export class AuthService {
 
     if (!user || user.isDeleted) {
       throw new AppError('ইউজার প্রোফাইল পাওয়া যায়নি', 404);
+    }
+
+    // Atomic Daily Check-in Bonus (+2 Points per calendar day)
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+
+    const updatedUser = await User.findOneAndUpdate(
+      {
+        _id: userId,
+        $or: [
+          { lastDailyCheckInDate: { $exists: false } },
+          { lastDailyCheckInDate: null },
+          { lastDailyCheckInDate: { $lt: startOfToday } },
+        ],
+      },
+      {
+        $inc: { points: 2 },
+        $set: { lastDailyCheckInDate: now },
+      },
+      { new: true }
+    );
+
+    if (updatedUser) {
+      await PointTransaction.create({
+        user: updatedUser._id,
+        title: 'দৈনিক অ্যাপ চেক-ইন বোনাস',
+        category: 'ডেইলি রিওয়ার্ড',
+        amount: 2,
+        type: 'earn',
+        description: 'আজকে অ্যাপে প্রবেশ করার জন্য ২ ডেইলি বোনাস পয়েন্ট অর্জিত হয়েছে।',
+        referenceId: `DAILY-${startOfToday.toISOString().split('T')[0]}`,
+        iconName: 'flame-outline',
+      });
+      (user as any).points = updatedUser.points;
+      (user as any).lastDailyCheckInDate = updatedUser.lastDailyCheckInDate;
     }
 
     const userObjId = new mongoose.Types.ObjectId(userId.toString());
