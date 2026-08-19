@@ -6,6 +6,7 @@ import { AppError } from '../utils/appError.js';
 import { sendPostSuspendedEmail } from '../utils/email.util.js';
 import { socketService } from '../socket/socket.service.js';
 import { redisClient } from '../config/redis.config.js';
+import { voteQueue } from '../queues/vote.queue.js';
 import mongoose from 'mongoose';
 
 export interface CreatePostPayload {
@@ -173,7 +174,7 @@ export class PostService {
   }
 
   /**
-   * Vote on an MCQ Post option with Redis Caching and Socket.io Broadcast
+   * Vote on an MCQ Post option with High-Concurrency Redis Batch Ingestion
    */
   static async votePost(postId: string, userId: string, selectedOptionIndex: number) {
     if (!mongoose.Types.ObjectId.isValid(postId)) {
@@ -183,50 +184,176 @@ export class PostService {
       throw new AppError('Invalid option index (must be 0-3)', 400);
     }
 
-    const post = await Post.findById(postId);
-    if (!post) {
-      throw new AppError('MCQ Post not found', 404);
+    let correctOptionIndex = 0;
+    let explanation = '';
+    let isCorrect = false;
+
+    // 1. Fetch Post Option details (Utilize Redis cache for sub-millisecond lookup)
+    const redisCacheKey = `post:info:${postId}`;
+    let cachedPostInfo: any = null;
+
+    try {
+      if (redisClient.status === 'ready' || redisClient.status === 'connect') {
+        const rawInfo = await redisClient.get(redisCacheKey);
+        if (rawInfo) {
+          cachedPostInfo = JSON.parse(rawInfo);
+        }
+      }
+    } catch (e) {
+      // Redis bypass fallback
     }
 
-    // Check if user already voted
-    const existingVote = post.voters.find((v) => v.userId.toString() === userId);
-    const isCorrect = selectedOptionIndex === post.correctOptionIndex;
+    if (!cachedPostInfo) {
+      const post = await Post.findById(postId).select('correctOptionIndex explanation status isDeleted').lean();
+      if (!post || post.isDeleted) {
+        throw new AppError('MCQ Post not found', 404);
+      }
+      cachedPostInfo = {
+        correctOptionIndex: post.correctOptionIndex,
+        explanation: post.explanation || '',
+      };
+      // Cache post basic info in Redis for 1 hour
+      try {
+        if (redisClient.status === 'ready' || redisClient.status === 'connect') {
+          await redisClient.set(redisCacheKey, JSON.stringify(cachedPostInfo), 'EX', 3600);
+        }
+      } catch (e) {}
+    }
 
-    if (existingVote) {
-      existingVote.selectedOptionIndex = selectedOptionIndex;
-      existingVote.isCorrect = isCorrect;
-      existingVote.votedAt = new Date();
+    correctOptionIndex = cachedPostInfo.correctOptionIndex;
+    explanation = cachedPostInfo.explanation;
+    isCorrect = selectedOptionIndex === correctOptionIndex;
+
+    // 2. Manage Realtime Vote Stats in Redis for Sub-5ms calculation
+    const statsCacheKey = `post:vote_stats:${postId}`;
+    let totalVotes = 0;
+    let optionVoteCounts: [number, number, number, number] = [0, 0, 0, 0];
+    let optionPercentages: [number, number, number, number] = [0, 0, 0, 0];
+
+    let cachedStats: any = null;
+    try {
+      if (redisClient.status === 'ready' || redisClient.status === 'connect') {
+        const rawStats = await redisClient.get(statsCacheKey);
+        if (rawStats) {
+          cachedStats = JSON.parse(rawStats);
+        }
+      }
+    } catch (e) {}
+
+    if (!cachedStats) {
+      // Load current voters from DB to initialize Redis stats
+      const dbPost = await Post.findById(postId).select('voters').lean();
+      if (dbPost && Array.isArray(dbPost.voters)) {
+        const calculated = calculateOptionStats(dbPost.voters);
+        totalVotes = calculated.totalVotes;
+        optionVoteCounts = calculated.optionVoteCounts;
+        optionPercentages = calculated.optionPercentages;
+
+        // Populate Redis voter tracking map
+        try {
+          if (redisClient.status === 'ready' || redisClient.status === 'connect') {
+            const pipeline = redisClient.pipeline();
+            dbPost.voters.forEach((v: any) => {
+              pipeline.hset(`post:voters:${postId}`, v.userId.toString(), v.selectedOptionIndex);
+            });
+            pipeline.exec();
+          }
+        } catch (e) {}
+      }
     } else {
-      post.voters.push({
-        userId: new mongoose.Types.ObjectId(userId),
-        selectedOptionIndex,
-        isCorrect,
-        votedAt: new Date(),
-      });
-
+      totalVotes = cachedStats.totalVotes;
+      optionVoteCounts = [...cachedStats.optionVoteCounts] as [number, number, number, number];
     }
 
-    await post.save();
+    // Check if user previously voted in Redis
+    let previousOption: number | null = null;
+    try {
+      if (redisClient.status === 'ready' || redisClient.status === 'connect') {
+        const prevStr = await redisClient.hget(`post:voters:${postId}`, userId);
+        if (prevStr !== null && prevStr !== undefined) {
+          previousOption = Number(prevStr);
+        }
+      }
+    } catch (e) {}
 
-    const { totalVotes, optionVoteCounts, optionPercentages } = calculateOptionStats(post.voters);
+    if (previousOption !== null && previousOption >= 0 && previousOption <= 3) {
+      // Adjust existing vote stats
+      if (previousOption !== selectedOptionIndex) {
+        optionVoteCounts[previousOption] = Math.max(0, optionVoteCounts[previousOption] - 1);
+        optionVoteCounts[selectedOptionIndex] += 1;
+      }
+    } else {
+      // New vote
+      totalVotes += 1;
+      optionVoteCounts[selectedOptionIndex] += 1;
+    }
 
-    // Cache real-time vote stats in Redis
+    optionPercentages = optionVoteCounts.map((count) =>
+      totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0
+    ) as [number, number, number, number];
+
+    // Save updated stats back to Redis
     try {
       if (redisClient.status === 'ready' || redisClient.status === 'connect') {
         await redisClient.set(
-          `post:vote_stats:${postId}`,
+          statsCacheKey,
           JSON.stringify({ totalVotes, optionVoteCounts, optionPercentages }),
           'EX',
           3600
         );
+        await redisClient.hset(`post:voters:${postId}`, userId, selectedOptionIndex);
+      }
+    } catch (e) {}
+
+    // 3. Push vote payload to Redis Queue List for BullMQ Batch Ingestion
+    const votePayload = {
+      postId,
+      userId,
+      selectedOptionIndex,
+      isCorrect,
+      votedAt: new Date().toISOString(),
+    };
+
+    let pushedToRedis = false;
+    try {
+      if (redisClient.status === 'ready' || redisClient.status === 'connect') {
+        await redisClient.rpush('mcqbd:pending_votes', JSON.stringify(votePayload));
+        pushedToRedis = true;
+
+        // Trigger BullMQ Vote Worker job
+        await voteQueue.add('batchPersistVotes', {
+          trigger: 'batch_drain',
+          timestamp: new Date().toISOString(),
+        });
       }
     } catch (err) {
-      // Redis caching fallback
+      // Redis queue fallback -> write to DB directly if Redis fails
     }
 
-    // Broadcast real-time Socket event to all clients
+    // Safety Fallback: If Redis is offline, persist to DB directly
+    if (!pushedToRedis) {
+      const post = await Post.findById(postId);
+      if (post) {
+        const existingVote = post.voters.find((v) => v.userId.toString() === userId);
+        if (existingVote) {
+          existingVote.selectedOptionIndex = selectedOptionIndex;
+          existingVote.isCorrect = isCorrect;
+          existingVote.votedAt = new Date();
+        } else {
+          post.voters.push({
+            userId: new mongoose.Types.ObjectId(userId),
+            selectedOptionIndex,
+            isCorrect,
+            votedAt: new Date(),
+          });
+        }
+        await post.save();
+      }
+    }
+
+    // 4. Broadcast Realtime Socket Event
     socketService.emitPostVoteUpdated({
-      postId: post._id.toString(),
+      postId,
       votersCount: totalVotes,
       optionVoteCounts,
       optionPercentages,
@@ -235,9 +362,9 @@ export class PostService {
 
     return {
       isCorrect,
-      correctOptionIndex: post.correctOptionIndex,
+      correctOptionIndex,
       selectedOptionIndex,
-      explanation: post.explanation || '',
+      explanation,
       votersCount: totalVotes,
       optionVoteCounts,
       optionPercentages,
