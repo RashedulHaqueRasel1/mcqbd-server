@@ -189,6 +189,21 @@ class SocketService {
     if (!this.io) return;
     this.io.emit('post:created', post);
   }
+
+  /**
+   * Broadcast real-time MCQ vote update (option percentages & counts)
+   */
+  public emitPostVoteUpdated(data: {
+    postId: string;
+    votersCount: number;
+    optionVoteCounts: [number, number, number, number];
+    optionPercentages: [number, number, number, number];
+    voterUserId: string;
+  }) {
+    if (!this.io) return;
+    this.io.emit('post:vote_updated', data);
+    this.io.to(`post_${data.postId}`).emit('post:vote_updated', data);
+  }
 }
 
 export const socketService = new SocketService();

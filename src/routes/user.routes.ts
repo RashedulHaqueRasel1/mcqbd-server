@@ -11,6 +11,7 @@ import {
   getFollowing,
   deactivateAccount,
   deleteAccount,
+  getUserPointsHistory,
 } from '../controllers/user.controller.js';
 import { authenticateToken, optionalAuth } from '../middlewares/auth.middleware.js';
 
@@ -18,6 +19,7 @@ const router = Router();
 
 // Public User Routes
 router.get('/check-username', checkUsername);
+router.get('/points/history', authenticateToken, getUserPointsHistory);
 router.get('/:idOrUsername', optionalAuth, getUserProfile);
 router.get('/:idOrUsername/followers', getFollowers);
 router.get('/:idOrUsername/following', getFollowing);

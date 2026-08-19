@@ -185,3 +185,21 @@ export const deleteAccount = async (req: AuthenticatedRequest, res: Response, ne
     next(error);
   }
 };
+
+export const getUserPointsHistory = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Unauthorized' });
+      return;
+    }
+    const data = await UserService.getUserPointsHistory(userId);
+    res.status(200).json({
+      success: true,
+      message: 'পয়েন্ট স্টেটমেন্ট সফলভাবে উদ্ধার করা হয়েছে',
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};

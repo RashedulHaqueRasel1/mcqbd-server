@@ -1,9 +1,11 @@
 import { Post, IPost } from '../models/post.model.js';
 import { User } from '../models/user.model.js';
 import { Comment } from '../models/comment.model.js';
+import { PointTransaction } from '../models/pointTransaction.model.js';
 import { AppError } from '../utils/appError.js';
 import { sendPostSuspendedEmail } from '../utils/email.util.js';
 import { socketService } from '../socket/socket.service.js';
+import { redisClient } from '../config/redis.config.js';
 import mongoose from 'mongoose';
 
 export interface CreatePostPayload {
@@ -14,6 +16,29 @@ export interface CreatePostPayload {
   explanation?: string;
   difficulty?: 'easy' | 'medium' | 'hard';
 }
+
+export const calculateOptionStats = (voters: Array<{ selectedOptionIndex: number }>) => {
+  const totalVotes = Array.isArray(voters) ? voters.length : 0;
+  const optionVoteCounts: [number, number, number, number] = [0, 0, 0, 0];
+
+  if (Array.isArray(voters)) {
+    voters.forEach((v) => {
+      if (typeof v.selectedOptionIndex === 'number' && v.selectedOptionIndex >= 0 && v.selectedOptionIndex <= 3) {
+        optionVoteCounts[v.selectedOptionIndex] += 1;
+      }
+    });
+  }
+
+  const optionPercentages: [number, number, number, number] = optionVoteCounts.map((count) =>
+    totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0
+  ) as [number, number, number, number];
+
+  return {
+    totalVotes,
+    optionVoteCounts,
+    optionPercentages,
+  };
+};
 
 export class PostService {
   /**
@@ -98,8 +123,18 @@ export class PostService {
       Post.countDocuments(filter),
     ]);
 
+    const processedPosts = posts.map((post: any) => {
+      const { totalVotes, optionVoteCounts, optionPercentages } = calculateOptionStats(post.voters || []);
+      return {
+        ...post,
+        votersCount: totalVotes,
+        optionVoteCounts,
+        optionPercentages,
+      };
+    });
+
     return {
-      posts,
+      posts: processedPosts,
       pagination: {
         total,
         page,
@@ -112,7 +147,7 @@ export class PostService {
   /**
    * Get single MCQ post by ID
    */
-  static async getPostById(postId: string): Promise<IPost> {
+  static async getPostById(postId: string): Promise<any> {
     if (!mongoose.Types.ObjectId.isValid(postId)) {
       throw new AppError('Invalid post ID', 400);
     }
@@ -122,11 +157,19 @@ export class PostService {
       throw new AppError('MCQ Post not found', 404);
     }
 
-    return post;
+    const postObj: any = post.toObject ? post.toObject() : post;
+    const { totalVotes, optionVoteCounts, optionPercentages } = calculateOptionStats(postObj.voters || []);
+
+    return {
+      ...postObj,
+      votersCount: totalVotes,
+      optionVoteCounts,
+      optionPercentages,
+    };
   }
 
   /**
-   * Vote on an MCQ Post option
+   * Vote on an MCQ Post option with Redis Caching and Socket.io Broadcast
    */
   static async votePost(postId: string, userId: string, selectedOptionIndex: number) {
     if (!mongoose.Types.ObjectId.isValid(postId)) {
@@ -143,32 +186,71 @@ export class PostService {
 
     // Check if user already voted
     const existingVote = post.voters.find((v) => v.userId.toString() === userId);
-    if (existingVote) {
-      throw new AppError('You have already voted on this MCQ question', 400);
-    }
-
     const isCorrect = selectedOptionIndex === post.correctOptionIndex;
 
-    post.voters.push({
-      userId: new mongoose.Types.ObjectId(userId),
-      selectedOptionIndex,
-      isCorrect,
-      votedAt: new Date(),
-    });
+    if (existingVote) {
+      existingVote.selectedOptionIndex = selectedOptionIndex;
+      existingVote.isCorrect = isCorrect;
+      existingVote.votedAt = new Date();
+    } else {
+      post.voters.push({
+        userId: new mongoose.Types.ObjectId(userId),
+        selectedOptionIndex,
+        isCorrect,
+        votedAt: new Date(),
+      });
+
+      // Reward points to user for participating first time
+      if (isCorrect) {
+        await User.findByIdAndUpdate(userId, { $inc: { points: 10 } });
+        await PointTransaction.create({
+          user: new mongoose.Types.ObjectId(userId),
+          title: 'MCQ প্রশ্নের সঠিক উত্তর',
+          category: post.subject ? `${post.subject} • প্রশ্ন চর্চা` : 'MCQ প্র্যাকটিস',
+          amount: 10,
+          type: 'earn',
+          description: `"${post.question.substring(0, 35)}..." প্রশ্নের সঠিক উত্তর প্রদান করায় পুরস্কার।`,
+          referenceId: `MCQ-${post._id.toString().substring(0, 6)}`,
+          iconName: 'school-outline',
+        });
+      }
+    }
 
     await post.save();
 
-    // Reward points to user for participating
-    if (isCorrect) {
-      await User.findByIdAndUpdate(userId, { $inc: { points: 10 } });
+    const { totalVotes, optionVoteCounts, optionPercentages } = calculateOptionStats(post.voters);
+
+    // Cache real-time vote stats in Redis
+    try {
+      if (redisClient.status === 'ready' || redisClient.status === 'connect') {
+        await redisClient.set(
+          `post:vote_stats:${postId}`,
+          JSON.stringify({ totalVotes, optionVoteCounts, optionPercentages }),
+          'EX',
+          3600
+        );
+      }
+    } catch (err) {
+      // Redis caching fallback
     }
+
+    // Broadcast real-time Socket event to all clients
+    socketService.emitPostVoteUpdated({
+      postId: post._id.toString(),
+      votersCount: totalVotes,
+      optionVoteCounts,
+      optionPercentages,
+      voterUserId: userId,
+    });
 
     return {
       isCorrect,
       correctOptionIndex: post.correctOptionIndex,
       selectedOptionIndex,
       explanation: post.explanation || '',
-      votersCount: post.voters.length,
+      votersCount: totalVotes,
+      optionVoteCounts,
+      optionPercentages,
     };
   }
 
@@ -191,6 +273,16 @@ export class PostService {
       // Deduct 1 point from post author when post is unliked
       if (authorId && mongoose.Types.ObjectId.isValid(authorId.toString())) {
         await User.findByIdAndUpdate(authorId, { $inc: { points: -1 } });
+        await PointTransaction.create({
+          user: new mongoose.Types.ObjectId(authorId.toString()),
+          title: 'পোস্টে আনলাইক (পয়েন্ট কর্তন)',
+          category: 'কমিউনিটি এঙ্গেজমেন্ট',
+          amount: -1,
+          type: 'deduct',
+          description: `একজন ব্যবহারকারী আপনার পোস্টে রিয়েক্ট পরিবর্তন করায় ১ পয়েন্ট কর্তন হয়েছে।`,
+          referenceId: `POST-${post._id.toString().substring(0, 6)}`,
+          iconName: 'remove-circle-outline',
+        });
       }
     } else {
       post.likes.push(userObjId);
@@ -198,6 +290,16 @@ export class PostService {
       // Award +1 point to post author for each love react
       if (authorId && mongoose.Types.ObjectId.isValid(authorId.toString())) {
         await User.findByIdAndUpdate(authorId, { $inc: { points: 1 } });
+        await PointTransaction.create({
+          user: new mongoose.Types.ObjectId(authorId.toString()),
+          title: 'কমিউনিটি পোস্টে লাইক লাভ',
+          category: 'কমিউনিটি এঙ্গেজমেন্ট',
+          amount: 1,
+          type: 'earn',
+          description: `আপনার শেয়ারকৃত পোস্টটিতে শিক্ষার্থী লাইক প্রদান করেছেন।`,
+          referenceId: `POST-${post._id.toString().substring(0, 6)}`,
+          iconName: 'heart-outline',
+        });
       }
     }
 
