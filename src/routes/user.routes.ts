@@ -13,6 +13,7 @@ import {
   deleteAccount,
   getUserPointsHistory,
   unlockModelTest,
+  updatePushToken,
 } from '../controllers/user.controller.js';
 import { authenticateToken, optionalAuth } from '../middlewares/auth.middleware.js';
 
@@ -29,6 +30,7 @@ router.get('/:idOrUsername/following', optionalAuth, getFollowing);
 // Protected User Routes (Require JWT Auth)
 router.patch('/profile', authenticateToken, updateProfile);
 router.patch('/privacy', authenticateToken, updatePrivacySettings);
+router.patch('/push-token', authenticateToken, updatePushToken);
 router.put('/change-password', authenticateToken, changePassword);
 router.post('/:idOrUsername/follow', authenticateToken, followUser);
 router.post('/:idOrUsername/unfollow', authenticateToken, unfollowUser);

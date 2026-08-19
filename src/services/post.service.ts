@@ -7,6 +7,8 @@ import { sendPostSuspendedEmail } from '../utils/email.util.js';
 import { socketService } from '../socket/socket.service.js';
 import { redisClient } from '../config/redis.config.js';
 import { voteQueue } from '../queues/vote.queue.js';
+import { sendPushNotification } from '../utils/pushNotification.util.js';
+import { NotificationService } from './notification.service.js';
 import mongoose from 'mongoose';
 
 export interface CreatePostPayload {
@@ -430,6 +432,22 @@ export class PostService {
         { $group: { _id: null, total: { $sum: '$likesCount' } } },
       ]);
       authorTotalLikes = totalRes[0]?.total || 0;
+    }
+
+    if (!hasLiked) {
+      // Trigger Push & DB Notification to Post Author if different user
+      if (authorIdStr && authorIdStr !== userId) {
+        const likerUser = await User.findById(userId).select('name username');
+        const senderName = likerUser?.name || likerUser?.username || 'একজন শিক্ষার্থী';
+        NotificationService.createAndDispatch({
+          recipientId: authorIdStr,
+          senderId: userId,
+          title: 'নতুন লাইক রিয়্যাক্ট! ❤️',
+          message: `${senderName} আপনার পোস্টে লাইক দিয়েছেন।`,
+          type: 'post_like',
+          postId: post._id.toString(),
+        }).catch(() => {});
+      }
     }
 
     socketService.emitPostLikeUpdated({

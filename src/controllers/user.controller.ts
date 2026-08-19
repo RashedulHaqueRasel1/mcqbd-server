@@ -224,3 +224,22 @@ export const unlockModelTest = async (req: AuthenticatedRequest, res: Response, 
     next(error);
   }
 };
+
+export const updatePushToken = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Unauthorized' });
+      return;
+    }
+    const { pushToken } = req.body;
+    await UserService.updatePushToken(userId, pushToken);
+    res.status(200).json({
+      success: true,
+      message: 'Push token updated successfully',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+

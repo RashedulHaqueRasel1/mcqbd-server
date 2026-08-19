@@ -1,7 +1,10 @@
 import { Comment, IComment } from '../models/comment.model.js';
 import { Post } from '../models/post.model.js';
+import { User } from '../models/user.model.js';
 import { AppError } from '../utils/appError.js';
 import { socketService } from '../socket/socket.service.js';
+import { sendPushNotification } from '../utils/pushNotification.util.js';
+import { NotificationService } from './notification.service.js';
 import mongoose from 'mongoose';
 
 function formatBengaliTimeAgo(dateInput?: Date | string | number): string {
@@ -181,12 +184,26 @@ export class CommentService {
       replies: [],
     };
 
-    // Emit real-time socket event
+    // Emit socket event for live real-time comment update
     socketService.emitCommentCreated({
-      postId,
+      postId: post._id.toString(),
       comment: formattedComment,
       commentsCount: totalCommentsCount,
     });
+
+    // Trigger push & DB notification to post author if different user
+    const targetUserId = post.author.toString();
+    if (targetUserId && targetUserId !== userId) {
+      const commentatorName = authorObj?.name || authorObj?.username || 'একজন শিক্ষার্থী';
+      NotificationService.createAndDispatch({
+        recipientId: targetUserId,
+        senderId: userId,
+        title: 'নতুন মন্তব্য! 💬',
+        message: `${commentatorName}: "${newComment.text.substring(0, 50)}${newComment.text.length > 50 ? '...' : ''}"`,
+        type: 'post_comment',
+        postId: post._id.toString(),
+      }).catch(() => {});
+    }
 
     return formattedComment;
   }

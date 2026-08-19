@@ -31,6 +31,7 @@ export interface IUser extends Document {
   followers: mongoose.Types.ObjectId[];
   following: mongoose.Types.ObjectId[];
   savedPosts: mongoose.Types.ObjectId[];
+  pushToken?: string;
   privacySettings: IPrivacySettings;
   isTwoFactorEnabled: boolean;
   isVerified: boolean;
@@ -79,6 +80,7 @@ const UserSchema: Schema = new Schema<IUser>(
     followers: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     following: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     savedPosts: [{ type: Schema.Types.ObjectId, ref: 'Post' }],
+    pushToken: { type: String, default: '' },
     privacySettings: {
       type: PrivacySettingsSchema,
       default: () => ({

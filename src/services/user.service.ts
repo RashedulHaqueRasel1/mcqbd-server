@@ -7,6 +7,16 @@ import { socketService } from '../socket/socket.service.js';
 
 export class UserService {
   /**
+   * Update User Push Token for FCM / Push Notifications
+   */
+  static async updatePushToken(userId: string, pushToken: string): Promise<void> {
+    if (!pushToken || !pushToken.trim()) {
+      return;
+    }
+    await User.findByIdAndUpdate(userId, { pushToken: pushToken.trim() });
+  }
+
+  /**
    * Check if a username is available
    */
   static async checkUsername(username: string): Promise<{ username: string; available: boolean }> {
