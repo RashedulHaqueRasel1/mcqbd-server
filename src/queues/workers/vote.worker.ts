@@ -1,7 +1,6 @@
 import { Worker, Job } from 'bullmq';
 import { VOTE_QUEUE_NAME } from '../vote.queue.js';
-import { ENV } from '../../config/env.config.js';
-import { redisClient } from '../../config/redis.config.js';
+import { getRedisConnectionOptions, redisClient } from '../../config/redis.config.js';
 import { Post } from '../../models/post.model.js';
 import { logger } from '../../utils/logger.js';
 import mongoose from 'mongoose';
@@ -117,11 +116,7 @@ export const initVoteWorker = (): Worker => {
       };
     },
     {
-      connection: {
-        host: ENV.REDIS_HOST,
-        port: ENV.REDIS_PORT,
-        password: ENV.REDIS_PASSWORD,
-      },
+      connection: getRedisConnectionOptions(),
       concurrency: 5, // Concurrent worker processing capacity
     }
   );
@@ -132,6 +127,10 @@ export const initVoteWorker = (): Worker => {
 
   worker.on('failed', (job: Job | undefined, err: Error) => {
     logger.error(`[VoteWorker] Job #${job?.id} failed: ${err.message}`);
+  });
+
+  worker.on('error', (err: Error) => {
+    logger.warn(`BullMQ voteWorker notice: ${err.message}`);
   });
 
   logger.info('🚀 BullMQ High-Concurrency Vote Worker initialized');

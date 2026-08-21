@@ -1,5 +1,5 @@
 import { Queue } from 'bullmq';
-import { ENV } from '../config/env.config.js';
+import { getRedisConnectionOptions } from '../config/redis.config.js';
 import { logger } from '../utils/logger.js';
 
 export const VOTE_QUEUE_NAME = 'mcqbd-vote-batch-queue';
@@ -10,11 +10,7 @@ export interface IVoteBatchJobData {
 }
 
 export const voteQueue = new Queue<IVoteBatchJobData>(VOTE_QUEUE_NAME, {
-  connection: {
-    host: ENV.REDIS_HOST,
-    port: ENV.REDIS_PORT,
-    password: ENV.REDIS_PASSWORD,
-  },
+  connection: getRedisConnectionOptions(),
   defaultJobOptions: {
     attempts: 3,
     backoff: {
@@ -24,6 +20,10 @@ export const voteQueue = new Queue<IVoteBatchJobData>(VOTE_QUEUE_NAME, {
     removeOnComplete: 50,
     removeOnFail: 200,
   },
+});
+
+voteQueue.on('error', (err) => {
+  logger.warn(`BullMQ voteQueue notice: ${err.message}`);
 });
 
 logger.info(`BullMQ Vote Queue initialized: ${VOTE_QUEUE_NAME}`);

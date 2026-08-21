@@ -1,6 +1,6 @@
 import { Worker, Job } from 'bullmq';
 import { QUEUE_NAME } from '../sample.queue.js';
-import { ENV } from '../../config/env.config.js';
+import { getRedisConnectionOptions } from '../../config/redis.config.js';
 import { logger } from '../../utils/logger.js';
 
 export const initSampleWorker = (): Worker => {
@@ -19,11 +19,7 @@ export const initSampleWorker = (): Worker => {
       return { processed: true, timestamp: new Date().toISOString() };
     },
     {
-      connection: {
-        host: ENV.REDIS_HOST,
-        port: ENV.REDIS_PORT,
-        password: ENV.REDIS_PASSWORD,
-      },
+      connection: getRedisConnectionOptions(),
       concurrency: 10, // Handle up to 10 background jobs concurrently per worker instance
     }
   );
@@ -34,6 +30,10 @@ export const initSampleWorker = (): Worker => {
 
   worker.on('failed', (job: Job | undefined, err: Error) => {
     logger.error(`Job #${job?.id} failed with error: ${err.message}`);
+  });
+
+  worker.on('error', (err: Error) => {
+    logger.warn(`BullMQ sampleWorker notice: ${err.message}`);
   });
 
   logger.info('BullMQ Worker instance registered');

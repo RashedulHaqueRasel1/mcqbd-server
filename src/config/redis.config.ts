@@ -1,18 +1,47 @@
-import { Redis } from 'ioredis';
+import { Redis, RedisOptions } from 'ioredis';
 import { ENV } from './env.config.js';
 import { logger } from '../utils/logger.js';
 
-export const redisClient = new Redis({
-  host: ENV.REDIS_HOST,
-  port: ENV.REDIS_PORT,
-  password: ENV.REDIS_PASSWORD,
-  lazyConnect: true,
-  maxRetriesPerRequest: 3,
-  retryStrategy(times) {
-    const delay = Math.min(times * 200, 2000);
-    return delay;
-  },
-});
+export const getRedisConnectionOptions = (): RedisOptions => {
+  if (ENV.REDIS_URL) {
+    return {
+      maxRetriesPerRequest: null,
+      enableOfflineQueue: false,
+      lazyConnect: true,
+      retryStrategy(times: number) {
+        return Math.min(times * 1000, 5000);
+      },
+    };
+  }
+  return {
+    host: ENV.REDIS_HOST,
+    port: ENV.REDIS_PORT,
+    password: ENV.REDIS_PASSWORD,
+    maxRetriesPerRequest: null,
+    enableOfflineQueue: false,
+    lazyConnect: true,
+    retryStrategy(times: number) {
+      return Math.min(times * 1000, 5000);
+    },
+  };
+};
+
+export const redisClient = ENV.REDIS_URL
+  ? new Redis(ENV.REDIS_URL, {
+      maxRetriesPerRequest: null,
+      enableOfflineQueue: false,
+      lazyConnect: true,
+      retryStrategy: (times) => Math.min(times * 1000, 5000),
+    })
+  : new Redis({
+      host: ENV.REDIS_HOST,
+      port: ENV.REDIS_PORT,
+      password: ENV.REDIS_PASSWORD,
+      maxRetriesPerRequest: null,
+      enableOfflineQueue: false,
+      lazyConnect: true,
+      retryStrategy: (times) => Math.min(times * 1000, 5000),
+    });
 
 redisClient.on('connect', () => {
   logger.info('Redis client connecting...');
@@ -23,7 +52,7 @@ redisClient.on('ready', () => {
 });
 
 redisClient.on('error', (err) => {
-  logger.error(`Redis connection error: ${err.message}`);
+  logger.warn(`Redis connection notice: ${err.message}`);
 });
 
 export const connectRedis = async (): Promise<void> => {
