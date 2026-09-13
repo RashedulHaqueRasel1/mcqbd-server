@@ -223,7 +223,7 @@ export class AuthService {
    */
   static async login(mobileOrEmailOrUsername: string, password: string): Promise<{ user: Partial<IUser>; accessToken: string; refreshToken: string }> {
     if (!mobileOrEmailOrUsername || typeof mobileOrEmailOrUsername !== 'string' || !password) {
-      throw new AppError('দয়া করে মোবাইল নম্বর/ইমেইল/ইউজারনেম এবং পাসওয়ার্ড প্রদান করুন', 400);
+      throw new AppError('দয়া করে মোবাইল নম্বর এবং পাসওয়ার্ড প্রদান করুন', 400);
     }
     const input = mobileOrEmailOrUsername.trim().toLowerCase();
 
