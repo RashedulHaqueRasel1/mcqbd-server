@@ -1,0 +1,1162 @@
+{
+  "subjects": [
+    {
+      "id": "phy-1",
+      "name": "পদার্থবিজ্ঞান ১ম পত্র",
+      "paper": "১ম পত্র",
+      "code": "১৭৪",
+      "icon": "flash",
+      "color": "#2563EB",
+      "bg": "#EFF6FF",
+      "borderColor": "#BFDBFE",
+      "totalSets": 75,
+      "totalQuestions": 1450,
+      "chapters": [
+        {
+          "id": "p1-c1",
+          "name": "১ম অধ্যায়: ভৌত জগত ও পরিমাপ",
+          "questionCount": 140,
+          "setCount": 8,
+          "durationMinutes": 15
+        },
+        {
+          "id": "p1-c2",
+          "name": "২য় অধ্যায়: ভেক্টর",
+          "questionCount": 220,
+          "setCount": 12,
+          "durationMinutes": 20
+        },
+        {
+          "id": "p1-c3",
+          "name": "৩য় অধ্যায়: গতিবিদ্যা",
+          "questionCount": 190,
+          "setCount": 10,
+          "durationMinutes": 20
+        },
+        {
+          "id": "p1-c4",
+          "name": "৪র্থ অধ্যায়: নিউটনিয়ান বলবিদ্যা",
+          "questionCount": 260,
+          "setCount": 14,
+          "durationMinutes": 25
+        },
+        {
+          "id": "p1-c5",
+          "name": "৫ম অধ্যায়: কাজ, শক্তি ও ক্ষমতা",
+          "questionCount": 180,
+          "setCount": 10,
+          "durationMinutes": 20
+        },
+        {
+          "id": "p1-c6",
+          "name": "৬ষ্ঠ অধ্যায়: মহাকর্ষ ও অভিকর্ষ",
+          "questionCount": 160,
+          "setCount": 9,
+          "durationMinutes": 20
+        },
+        {
+          "id": "p1-c7",
+          "name": "৭ম অধ্যায়: পদার্থের গাঠনিক ধর্ম",
+          "questionCount": 150,
+          "setCount": 8,
+          "durationMinutes": 15
+        },
+        {
+          "id": "p1-c8",
+          "name": "৮ম অধ্যায়: পর্যাবৃত্ত গতি",
+          "questionCount": 140,
+          "setCount": 8,
+          "durationMinutes": 15
+        }
+      ]
+    },
+    {
+      "id": "phy-2",
+      "name": "পদার্থবিজ্ঞান ২য় পত্র",
+      "paper": "২য় পত্র",
+      "code": "১৭৫",
+      "icon": "flame",
+      "color": "#1D4ED8",
+      "bg": "#EFF6FF",
+      "borderColor": "#BFDBFE",
+      "totalSets": 65,
+      "totalQuestions": 1320,
+      "chapters": [
+        {
+          "id": "p2-c1",
+          "name": "১ম অধ্যায়: তাপগতিবিদ্যা",
+          "questionCount": 210,
+          "setCount": 11,
+          "durationMinutes": 20
+        },
+        {
+          "id": "p2-c2",
+          "name": "২য় অধ্যায়: স্থির তড়িৎ",
+          "questionCount": 230,
+          "setCount": 12,
+          "durationMinutes": 20
+        },
+        {
+          "id": "p2-c3",
+          "name": "৩য় অধ্যায়: চল তড়িৎ",
+          "questionCount": 250,
+          "setCount": 13,
+          "durationMinutes": 25
+        },
+        {
+          "id": "p2-c4",
+          "name": "৪র্থ অধ্যায়: তড়িৎ প্রবাহের চৌম্বক ক্রিয়া",
+          "questionCount": 170,
+          "setCount": 9,
+          "durationMinutes": 20
+        },
+        {
+          "id": "p2-c5",
+          "name": "৫ম অধ্যায়: জ্যামিতিক আলোকবিজ্ঞান",
+          "questionCount": 180,
+          "setCount": 9,
+          "durationMinutes": 20
+        },
+        {
+          "id": "p2-c6",
+          "name": "৭ম অধ্যায়: ভৌত আলোকবিজ্ঞান",
+          "questionCount": 140,
+          "setCount": 7,
+          "durationMinutes": 15
+        },
+        {
+          "id": "p2-c7",
+          "name": "৮ম অধ্যায়: আধুনিক পদার্থবিজ্ঞানের সূচনা",
+          "questionCount": 150,
+          "setCount": 8,
+          "durationMinutes": 15
+        }
+      ]
+    },
+    {
+      "id": "chem-1",
+      "name": "রসায়ন ১ম পত্র",
+      "paper": "১ম পত্র",
+      "code": "১৭৬",
+      "icon": "flask",
+      "color": "#059669",
+      "bg": "#ECFDF5",
+      "borderColor": "#A7F3D0",
+      "totalSets": 60,
+      "totalQuestions": 1200,
+      "chapters": [
+        {
+          "id": "c1-c1",
+          "name": "১ম অধ্যায়: ল্যাবরেটরির নিরাপদ ব্যবহার",
+          "questionCount": 120,
+          "setCount": 6,
+          "durationMinutes": 15
+        },
+        {
+          "id": "c1-c2",
+          "name": "২য় অধ্যায়: গুণগত রসায়ন",
+          "questionCount": 280,
+          "setCount": 15,
+          "durationMinutes": 25
+        },
+        {
+          "id": "c1-c3",
+          "name": "৩য় অধ্যায়: মৌলের পর্যায়বৃত্ত ধর্ম ও বন্ধন",
+          "questionCount": 290,
+          "setCount": 15,
+          "durationMinutes": 25
+        },
+        {
+          "id": "c1-c4",
+          "name": "৪র্থ অধ্যায়: রাসায়নিক পরিবর্তন",
+          "questionCount": 310,
+          "setCount": 16,
+          "durationMinutes": 25
+        },
+        {
+          "id": "c1-c5",
+          "name": "৫ম অধ্যায়: কর্মমুখী রসায়ন",
+          "questionCount": 160,
+          "setCount": 8,
+          "durationMinutes": 15
+        }
+      ]
+    },
+    {
+      "id": "chem-2",
+      "name": "রসায়ন ২য় পত্র",
+      "paper": "২য় পত্র",
+      "code": "১৭৭",
+      "icon": "water",
+      "color": "#047857",
+      "bg": "#ECFDF5",
+      "borderColor": "#A7F3D0",
+      "totalSets": 62,
+      "totalQuestions": 1250,
+      "chapters": [
+        {
+          "id": "c2-c1",
+          "name": "১ম অধ্যায়: পরিবেশ রসায়ন",
+          "questionCount": 240,
+          "setCount": 12,
+          "durationMinutes": 20
+        },
+        {
+          "id": "c2-c2",
+          "name": "২য় অধ্যায়: জৈব রসায়ন (Organic Chemistry)",
+          "questionCount": 450,
+          "setCount": 22,
+          "durationMinutes": 30
+        },
+        {
+          "id": "c2-c3",
+          "name": "৩য় অধ্যায়: পরিমাণগত রসায়ন",
+          "questionCount": 280,
+          "setCount": 14,
+          "durationMinutes": 25
+        },
+        {
+          "id": "c2-c4",
+          "name": "৪র্থ অধ্যায়: তড়িৎ রসায়ন",
+          "questionCount": 190,
+          "setCount": 10,
+          "durationMinutes": 20
+        }
+      ]
+    },
+    {
+      "id": "bio-1",
+      "name": "জীববিজ্ঞান ১ম ও ২য় পত্র",
+      "paper": "উভয় পত্র",
+      "code": "১৭৮",
+      "icon": "leaf",
+      "color": "#16A34A",
+      "bg": "#F0FDF4",
+      "borderColor": "#BBF7D0",
+      "totalSets": 55,
+      "totalQuestions": 1100,
+      "chapters": [
+        {
+          "id": "b1-c1",
+          "name": "১ম অধ্যায়: কোষ ও এর গঠন",
+          "questionCount": 200,
+          "setCount": 10,
+          "durationMinutes": 20
+        },
+        {
+          "id": "b1-c2",
+          "name": "২য় অধ্যায়: কোষ বিভাজন",
+          "questionCount": 160,
+          "setCount": 8,
+          "durationMinutes": 15
+        },
+        {
+          "id": "b1-c3",
+          "name": "৩য় অধ্যায়: কোষ রসায়ন",
+          "questionCount": 180,
+          "setCount": 9,
+          "durationMinutes": 20
+        },
+        {
+          "id": "b1-c4",
+          "name": "৪র্থ অধ্যায়: অণুজীব",
+          "questionCount": 190,
+          "setCount": 10,
+          "durationMinutes": 20
+        },
+        {
+          "id": "b1-c5",
+          "name": "প্রাণীর বিভিন্নতা ও শ্রেণিবিন্যাস (২য় পত্র)",
+          "questionCount": 240,
+          "setCount": 12,
+          "durationMinutes": 20
+        }
+      ]
+    },
+    {
+      "id": "math-1",
+      "name": "উচ্চতর গণিত ১ম ও ২য় পত্র",
+      "paper": "উভয় পত্র",
+      "code": "২৬৫",
+      "icon": "calculator",
+      "color": "#7C3AED",
+      "bg": "#F5F3FF",
+      "borderColor": "#DDD6FE",
+      "totalSets": 80,
+      "totalQuestions": 1600,
+      "chapters": [
+        {
+          "id": "m-c1",
+          "name": "১ম অধ্যায়: ম্যাট্রিক্স ও নির্ণায়ক",
+          "questionCount": 190,
+          "setCount": 10,
+          "durationMinutes": 20
+        },
+        {
+          "id": "m-c2",
+          "name": "৩য় অধ্যায়: সরলরেখা",
+          "questionCount": 260,
+          "setCount": 14,
+          "durationMinutes": 25
+        },
+        {
+          "id": "m-c3",
+          "name": "৪র্থ অধ্যায়: বৃত্ত",
+          "questionCount": 180,
+          "setCount": 9,
+          "durationMinutes": 20
+        },
+        {
+          "id": "m-c4",
+          "name": "৯ম অধ্যায়: অন্তরীকরণ",
+          "questionCount": 310,
+          "setCount": 16,
+          "durationMinutes": 30
+        },
+        {
+          "id": "m-c5",
+          "name": "১০ম অধ্যায়: যোগজীকরণ",
+          "questionCount": 300,
+          "setCount": 15,
+          "durationMinutes": 30
+        }
+      ]
+    },
+    {
+      "id": "ict",
+      "name": "তথ্য ও যোগাযোগ প্রযুক্তি (ICT)",
+      "paper": "বাধ্যতামূলক",
+      "code": "২৭৫",
+      "icon": "desktop",
+      "color": "#0891B2",
+      "bg": "#ECFEFF",
+      "borderColor": "#A5F3FC",
+      "totalSets": 50,
+      "totalQuestions": 980,
+      "chapters": [
+        {
+          "id": "ict-c1",
+          "name": "১ম অধ্যায়: তথ্য ও যোগাযোগ প্রযুক্তি বিশ্ব ও বাংলাদেশ",
+          "questionCount": 150,
+          "setCount": 8,
+          "durationMinutes": 15
+        },
+        {
+          "id": "ict-c2",
+          "name": "২য় অধ্যায়: কমিউনিকেশন সিস্টেমস ও নেটওয়ার্কিং",
+          "questionCount": 180,
+          "setCount": 9,
+          "durationMinutes": 20
+        },
+        {
+          "id": "ict-c3",
+          "name": "৩য় অধ্যায়: সংখ্যা পদ্ধতি ও ডিজিটাল ডিভাইস",
+          "questionCount": 280,
+          "setCount": 14,
+          "durationMinutes": 25
+        },
+        {
+          "id": "ict-c4",
+          "name": "৪র্থ অধ্যায়: ওয়েব ডিজাইন ও HTML",
+          "questionCount": 160,
+          "setCount": 8,
+          "durationMinutes": 15
+        },
+        {
+          "id": "ict-c5",
+          "name": "৫ম অধ্যায়: প্রোগ্রামিং ভাষা (C)",
+          "questionCount": 250,
+          "setCount": 13,
+          "durationMinutes": 25
+        }
+      ]
+    },
+    {
+      "id": "eng",
+      "name": "English 1st & 2nd Paper",
+      "paper": "Compulsory",
+      "code": "১০৭",
+      "icon": "language",
+      "color": "#D97706",
+      "bg": "#FFFBEB",
+      "borderColor": "#FEF3C7",
+      "totalSets": 65,
+      "totalQuestions": 1300,
+      "chapters": [
+        {
+          "id": "eng-c1",
+          "name": "Passage Comprehension & Synonyms",
+          "questionCount": 220,
+          "setCount": 11,
+          "durationMinutes": 20
+        },
+        {
+          "id": "eng-c2",
+          "name": "Right Forms of Verbs & Prepositions",
+          "questionCount": 280,
+          "setCount": 14,
+          "durationMinutes": 25
+        },
+        {
+          "id": "eng-c3",
+          "name": "Modifiers & Sentence Connectors",
+          "questionCount": 200,
+          "setCount": 10,
+          "durationMinutes": 20
+        }
+      ]
+    }
+  ],
+  "drilldownSubjects": [
+    {
+      "id": "s-eng1",
+      "name": "English 1st Paper",
+      "subtitle": "বিষয়ের প্রশ্ন অনুশীলন করো",
+      "isPremium": true
+    },
+    {
+      "id": "s-stat2",
+      "name": "Statistics 2nd Paper",
+      "subtitle": "বিষয়ের প্রশ্ন অনুশীলন করো",
+      "isPremium": true
+    },
+    {
+      "id": "s-agri1",
+      "name": "Agriculture 1st Paper",
+      "subtitle": "বিষয়ের প্রশ্ন অনুশীলন করো",
+      "isPremium": true
+    },
+    {
+      "id": "s-agri2",
+      "name": "Agriculture 2nd Paper",
+      "subtitle": "বিষয়ের প্রশ্ন অনুশীলন করো",
+      "isPremium": true
+    },
+    {
+      "id": "s-home1",
+      "name": "Home Science 1st Paper",
+      "subtitle": "বিষয়ের প্রশ্ন অনুশীলন করো",
+      "isPremium": true
+    },
+    {
+      "id": "s-phy1",
+      "name": "Physics 1st Paper",
+      "subtitle": "বিষয়ের প্রশ্ন অনুশীলন করো",
+      "isPremium": false
+    },
+    {
+      "id": "s-phy2",
+      "name": "Physics 2nd Paper",
+      "subtitle": "বিষয়ের প্রশ্ন অনুশীলন করো",
+      "isPremium": false
+    },
+    {
+      "id": "s-chem1",
+      "name": "Chemistry 1st Paper",
+      "subtitle": "বিষয়ের প্রশ্ন অনুশীলন করো",
+      "isPremium": false
+    },
+    {
+      "id": "s-chem2",
+      "name": "Chemistry 2nd Paper",
+      "subtitle": "বিষয়ের প্রশ্ন অনুশীলন করো",
+      "isPremium": false
+    },
+    {
+      "id": "s-math1",
+      "name": "Higher Math 1st Paper",
+      "subtitle": "বিষয়ের প্রশ্ন অনুশীলন করো",
+      "isPremium": false
+    },
+    {
+      "id": "s-math2",
+      "name": "Higher Math 2nd Paper",
+      "subtitle": "বিষয়ের প্রশ্ন অনুশীলন করো",
+      "isPremium": false
+    },
+    {
+      "id": "s-bio1",
+      "name": "Biology 1st Paper",
+      "subtitle": "বিষয়ের প্রশ্ন অনুশীলন করো",
+      "isPremium": false
+    },
+    {
+      "id": "s-bio2",
+      "name": "Biology 2nd Paper",
+      "subtitle": "বিষয়ের প্রশ্ন অনুশীলন করো",
+      "isPremium": false
+    },
+    {
+      "id": "s-ict",
+      "name": "ICT (Information Tech)",
+      "subtitle": "বিষয়ের প্রশ্ন অনুশীলন করো",
+      "isPremium": false
+    },
+    {
+      "id": "s-ban1",
+      "name": "Bangla 1st Paper",
+      "subtitle": "বিষয়ের প্রশ্ন অনুশীলন করো",
+      "isPremium": false
+    },
+    {
+      "id": "s-ban2",
+      "name": "Bangla 2nd Paper",
+      "subtitle": "বিষয়ের প্রশ্ন অনুশীলন করো",
+      "isPremium": false
+    }
+  ],
+  "boards": [
+    {
+      "id": "barisal",
+      "name": "Barisal",
+      "nameBangla": "বরিশাল শিক্ষা বোর্ড",
+      "established": "১৯৯৯",
+      "years": [
+        "২০২৪",
+        "২০২৩",
+        "২০২২",
+        "২০২১",
+        "২০২০"
+      ],
+      "totalSets": 22,
+      "totalQuestions": 880,
+      "icon": "school"
+    },
+    {
+      "id": "chittagong",
+      "name": "Chittagong",
+      "nameBangla": "চট্টগ্রাম শিক্ষা বোর্ড",
+      "established": "১৯৯৫",
+      "years": [
+        "২০২৪",
+        "২০২৩",
+        "২০২২",
+        "২০২১",
+        "২০২০"
+      ],
+      "totalSets": 24,
+      "totalQuestions": 960,
+      "icon": "school"
+    },
+    {
+      "id": "comilla",
+      "name": "Comilla",
+      "nameBangla": "কুমিল্লা শিক্ষা বোর্ড",
+      "established": "১৯৬২",
+      "years": [
+        "২০২৪",
+        "২০২৩",
+        "২০২২",
+        "২০২১"
+      ],
+      "totalSets": 20,
+      "totalQuestions": 800,
+      "icon": "school"
+    },
+    {
+      "id": "dhaka",
+      "name": "Dhaka",
+      "nameBangla": "ঢাকা শিক্ষা বোর্ড",
+      "established": "১৯২১",
+      "years": [
+        "২০২৪",
+        "২০২৩",
+        "২০২২",
+        "২০২১",
+        "২০২০",
+        "২০১৯"
+      ],
+      "totalSets": 28,
+      "totalQuestions": 1120,
+      "icon": "school"
+    },
+    {
+      "id": "dinajpur",
+      "name": "Dinajpur",
+      "nameBangla": "দিনাজপুর শিক্ষা বোর্ড",
+      "established": "২০০৬",
+      "years": [
+        "২০২৪",
+        "২০২৩",
+        "২০২২",
+        "২০২১"
+      ],
+      "totalSets": 19,
+      "totalQuestions": 760,
+      "icon": "school"
+    },
+    {
+      "id": "jessore",
+      "name": "Jessore",
+      "nameBangla": "যশোর শিক্ষা বোর্ড",
+      "established": "১৯৬৩",
+      "years": [
+        "২০২৪",
+        "২০২৩",
+        "২০২২",
+        "২০২১"
+      ],
+      "totalSets": 21,
+      "totalQuestions": 840,
+      "icon": "school"
+    },
+    {
+      "id": "mymensingh",
+      "name": "Mymensingh",
+      "nameBangla": "ময়মনসিংহ শিক্ষা বোর্ড",
+      "established": "২০১৭",
+      "years": [
+        "২০২৪",
+        "২০২৩",
+        "২০২২"
+      ],
+      "totalSets": 18,
+      "totalQuestions": 720,
+      "icon": "school"
+    },
+    {
+      "id": "rajshahi",
+      "name": "Rajshahi",
+      "nameBangla": "রাজশাহী শিক্ষা বোর্ড",
+      "established": "১৯৬১",
+      "years": [
+        "২০২৪",
+        "২০২৩",
+        "২০২২",
+        "২০২১",
+        "২০২০"
+      ],
+      "totalSets": 24,
+      "totalQuestions": 960,
+      "icon": "school"
+    },
+    {
+      "id": "sylhet",
+      "name": "Sylhet",
+      "nameBangla": "সিলেট শিক্ষা বোর্ড",
+      "established": "১৯৯৯",
+      "years": [
+        "২০২৪",
+        "২০২৩",
+        "২০২২"
+      ],
+      "totalSets": 17,
+      "totalQuestions": 680,
+      "icon": "school"
+    },
+    {
+      "id": "madrasah",
+      "name": "Madrasah",
+      "nameBangla": "বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড",
+      "established": "১৯৭৯",
+      "years": [
+        "২০২৪",
+        "২০২৩",
+        "২০২২"
+      ],
+      "totalSets": 15,
+      "totalQuestions": 600,
+      "icon": "school"
+    }
+  ],
+  "colleges": [
+    {
+      "id": "c-amrita",
+      "name": "অমৃত লাল দে মহাবিদ্যালয়, বরিশাল",
+      "location": "বরিশাল সদর",
+      "rankBadge": "বিভাগীয় সেরা",
+      "totalSets": 12,
+      "subjectsCount": 8,
+      "year": "২০২৪ টেস্ট পেপার"
+    },
+    {
+      "id": "c-ideal-dhanmondi",
+      "name": "আইডিয়াল কলেজ, ধানমন্ডি, ঢাকা",
+      "location": "ধানমন্ডি, ঢাকা",
+      "rankBadge": "শীর্ষ কলেজ",
+      "totalSets": 15,
+      "subjectsCount": 8,
+      "year": "২০২৪ টেস্ট পেপার"
+    },
+    {
+      "id": "c-ideal-motijheel",
+      "name": "আইডিয়াল স্কুল অ্যান্ড কলেজ, মতিঝিল",
+      "location": "মতিঝিল, ঢাকা",
+      "rankBadge": "শীর্ষ কলেজ #২",
+      "totalSets": 16,
+      "subjectsCount": 8,
+      "year": "২০২৪ টেস্ট পেপার"
+    },
+    {
+      "id": "c-adamjee",
+      "name": "আদমজী ক্যান্টনমেন্ট কলেজ, ঢাকা",
+      "location": "ঢাকা সেনানিবাস",
+      "rankBadge": "শীর্ষ কলেজ",
+      "totalSets": 14,
+      "subjectsCount": 8,
+      "year": "২০২৪ টেস্ট পেপার"
+    },
+    {
+      "id": "c-ananda-mohan",
+      "name": "আনন্দ মোহন কলেজ, ময়মনসিংহ",
+      "location": "ময়মনসিংহ সদর",
+      "rankBadge": "বিভাগীয় সেরা",
+      "totalSets": 12,
+      "subjectsCount": 8,
+      "year": "২০২৪ টেস্ট পেপার"
+    },
+    {
+      "id": "c-kadir-mollah",
+      "name": "আবদুল কাদির মোল্লা সিটি কলেজ, নরসিংদী",
+      "location": "নরসিংদী সদর",
+      "rankBadge": "শীর্ষ কলেজ",
+      "totalSets": 14,
+      "subjectsCount": 8,
+      "year": "২০২৪ টেস্ট পেপার"
+    },
+    {
+      "id": "c-azam-khan",
+      "name": "আজম খান সরকারি কমার্স কলেজ, খুলনা",
+      "location": "খুলনা সদর",
+      "rankBadge": "বাণিজ্য সেরা",
+      "totalSets": 10,
+      "subjectsCount": 6,
+      "year": "২০২৪ টেস্ট পেপার"
+    },
+    {
+      "id": "c-ispahani",
+      "name": "ইস্পাহানি পাবলিক স্কুল ও কলেজ, চট্টগ্রাম",
+      "location": "চট্টগ্রাম সেনানিবাস",
+      "rankBadge": "শীর্ষ কলেজ",
+      "totalSets": 12,
+      "subjectsCount": 8,
+      "year": "২০২৪ টেস্ট পেপার"
+    },
+    {
+      "id": "c-ndc",
+      "name": "নটর ডেম কলেজ, ঢাকা",
+      "location": "মতিঝিল, ঢাকা",
+      "rankBadge": "শীর্ষ কলেজ #১",
+      "totalSets": 18,
+      "subjectsCount": 8,
+      "year": "২০২৪ টেস্ট পেপার"
+    },
+    {
+      "id": "c-vnsc",
+      "name": "ভিকারুননিসা নূন স্কুল অ্যান্ড কলেজ",
+      "location": "বেইলি রোড, ঢাকা",
+      "rankBadge": "শীর্ষ কলেজ",
+      "totalSets": 16,
+      "subjectsCount": 8,
+      "year": "২০২৪ টেস্ট পেপার"
+    },
+    {
+      "id": "c-dc",
+      "name": "ঢাকা কলেজ",
+      "location": "মিরপুর রোড, ঢাকা",
+      "rankBadge": "ঐতিহ্যবাহী কলেজ",
+      "totalSets": 15,
+      "subjectsCount": 8,
+      "year": "২০২৪ টেস্ট পেপার"
+    },
+    {
+      "id": "c-rajuk",
+      "name": "রাজউক উত্তরা মডেল কলেজ",
+      "location": "উত্তরা, ঢাকা",
+      "rankBadge": "শীর্ষ কলেজ",
+      "totalSets": 14,
+      "subjectsCount": 8,
+      "year": "২০২৪ টেস্ট পেপার"
+    }
+  ],
+  "universities": [
+    {
+      "id": "du",
+      "name": "ঢাকা বিশ্ববিদ্যালয় (DU)",
+      "shortName": "ঢাবি",
+      "category": "সাধারণ বিশ্ববিদ্যালয়",
+      "units": [
+        "ক-ইউনিট (বিজ্ঞান)",
+        "খ-ইউনিট (কলা ও সামাজিক বিজ্ঞান)",
+        "গ-ইউনিট (ব্যবসায় শিক্ষা)",
+        "আইবিএ (IBA)"
+      ],
+      "totalSets": 35,
+      "color": "#2563EB",
+      "badge": "সেরা পাবলিক"
+    },
+    {
+      "id": "buet",
+      "name": "বাংলাদেশ প্রকৌশল বিশ্ববিদ্যালয় (BUET)",
+      "shortName": "বুয়েট",
+      "category": "প্রকৌশল ও প্রযুক্তি",
+      "units": [
+        "প্রাক-নির্বাচনী (MCQ)",
+        "চূড়ান্ত লিখিত প্রস্তুতি"
+      ],
+      "totalSets": 28,
+      "color": "#DC2626",
+      "badge": "টপ ইঞ্জিনিয়ারিং"
+    },
+    {
+      "id": "medical",
+      "name": "মেডিকেল ও ডেন্টাল কলেজ ভর্তি",
+      "shortName": "মেডিকেল (MBBS & BDS)",
+      "category": "চিকিৎসা বিজ্ঞান",
+      "units": [
+        "মেডিকেল ভর্তি পরীক্ষা (১০০ MCQ)",
+        "বিডিএস ডেন্টাল পরীক্ষা"
+      ],
+      "totalSets": 40,
+      "color": "#059669",
+      "badge": "মেডিকেল স্পেশাল"
+    },
+    {
+      "id": "gst",
+      "name": "গুচ্ছভুক্ত ২৪ সাধারণ বিশ্ববিদ্যালয় (GST)",
+      "shortName": "গুচ্ছ (GST)",
+      "category": "সমন্বিত বিশ্ববিদ্যালয়",
+      "units": [
+        "A-ইউনিট (বিজ্ঞান)",
+        "B-ইউনিট (মানবিক)",
+        "C-ইউনিট (বাণিজ্য)"
+      ],
+      "totalSets": 32,
+      "color": "#7C3AED",
+      "badge": "২৪ ভার্সিটি গুচ্ছ"
+    },
+    {
+      "id": "ju",
+      "name": "জাহাঙ্গীরনগর বিশ্ববিদ্যালয় (JU)",
+      "shortName": "জাবি",
+      "category": "আবাসিক বিশ্ববিদ্যালয়",
+      "units": [
+        "A-ইউনিট (গাণিতিক ও পদার্থবিজ্ঞান)",
+        "D-ইউনিট (জীববিজ্ঞান)"
+      ],
+      "totalSets": 25,
+      "color": "#D97706",
+      "badge": "জাবি স্পেশাল"
+    },
+    {
+      "id": "ru",
+      "name": "রাজশাহী বিশ্ববিদ্যালয় (RU)",
+      "shortName": "রাবি",
+      "category": "পাবলিক বিশ্ববিদ্যালয়",
+      "units": [
+        "A-ইউনিট (মানবিক)",
+        "C-ইউনিট (বিজ্ঞান)"
+      ],
+      "totalSets": 22,
+      "color": "#0891B2",
+      "badge": "রাবি স্পেশাল"
+    },
+    {
+      "id": "cu",
+      "name": "চট্টগ্রাম বিশ্ববিদ্যালয় (CU)",
+      "shortName": "চবি",
+      "category": "পাবলিক বিশ্ববিদ্যালয়",
+      "units": [
+        "A-ইউনিট (বিজ্ঞান)",
+        "D-ইউনিট (সম্মিলিত)"
+      ],
+      "totalSets": 24,
+      "color": "#4F46E5",
+      "badge": "চবি স্পেশাল"
+    },
+    {
+      "id": "agri",
+      "name": "কৃষি গুচ্ছ ৯ বিশ্ববিদ্যালয় (Agri GST)",
+      "shortName": "কৃষি গুচ্ছ",
+      "category": "কৃষি ও ভেটেরিনারি",
+      "units": [
+        "সমন্বিত কৃষি পরীক্ষা (১০০ MCQ)"
+      ],
+      "totalSets": 18,
+      "color": "#16A34A",
+      "badge": "৯ কৃষি গুচ্ছ"
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "subject": "পদার্থবিজ্ঞান",
+      "source": "ঢাকা বোর্ড ২০২৩ • অধ্যায়: মহাকর্ষ ও অভিকর্ষ",
+      "question": "প্রকৃতির চারটি মৌলিক বলের মধ্যে কোন বলটি সবচেয়ে দুর্বল?",
+      "options": [
+        "সবল নিউক্লীয় বল",
+        "দুর্বল নিউক্লীয় বল",
+        "তড়িৎ চৌম্বক বল",
+        "মহাকর্ষ বল"
+      ],
+      "correctAnswer": 3,
+      "explanation": "মহাকর্ষ বল প্রকৃতির সবচেয়ে দুর্বল মৌলিক বল। এর আপেক্ষিক তীব্রতা সবল নিউক্লীয় বলের তুলনায় প্রায় ১০⁻³⁹ গুণ কম।"
+    },
+    {
+      "id": "q2",
+      "subject": "পদার্থবিজ্ঞান",
+      "source": "নটর ডেম কলেজ টেস্ট • অধ্যায়: নিউটনিয়ান বলবিদ্যা",
+      "question": "নিউটনের গতির দ্বিতীয় সূত্র (F = ma) থেকে কিসের পরিমাপ পাওয়া যায়?",
+      "options": [
+        "জড়তার পরিমাপ",
+        "বলের পরিমাপ",
+        "কাজের পরিমাপ",
+        "বেগের পরিমাপ"
+      ],
+      "correctAnswer": 1,
+      "explanation": "১ম সূত্র থেকে বলের সংজ্ঞা ও জড়তার ধারণা পাওয়া যায় এবং ২য় সূত্র থেকে প্রযুক্ত বলের সাংখ্যিক পরিমাপ পাওয়া যায়।"
+    },
+    {
+      "id": "q3",
+      "subject": "রসায়ন",
+      "source": "রাজশাহী বোর্ড ২০২২ • অধ্যায়: পরিবেশ রসায়ন",
+      "question": "পরম শূন্য তাপমাত্রার মান সেলসিয়াস (°C) স্কেলে কত?",
+      "options": [
+        "-২৭৩.১৫° C",
+        "০° C",
+        "১০০° C",
+        "-৪৫৯.৬৭° C"
+      ],
+      "correctAnswer": 0,
+      "explanation": "যে তাপমাত্রায় গ্যাসের আয়তন তাত্ত্বিকভাবে শূন্য হয়ে যায় তাকে পরম শূন্য তাপমাত্রা বলে। কেলভিন স্কেলে ০ K বা সেলসিয়াসে -২৭৩.১৫° C।"
+    },
+    {
+      "id": "q4",
+      "subject": "জীববিজ্ঞান",
+      "source": "ভিকারুননিসা নূন স্কুল ও কলেজ • অধ্যায়: রক্ত ও সংবহন",
+      "question": "রক্তের গ্রুপ \"O\" কে সর্বজনীন দাতা বলা হয় কেন?",
+      "options": [
+        "লোহিত কণিকায় কোনো অ্যান্টিবডি থাকে না",
+        "লোহিত কণিকায় কোনো অ্যান্টিজেন (A বা B) থাকে না",
+        "এতে উভয় অ্যান্টিজেন উপস্থিত থাকে",
+        "এতে শুধুমাত্র Rh ফ্যাক্টর থাকে"
+      ],
+      "correctAnswer": 1,
+      "explanation": "O গ্রুপের লোহিত রক্তকণিকায় A বা B কোনো অ্যান্টিজেন থাকে না, ফলে গ্রহীতার রক্তে কোনো জমাট বাঁধার বিক্রিয়া (agglutination) ঘটে না।"
+    },
+    {
+      "id": "q5",
+      "subject": "আইসিটি (ICT)",
+      "source": "কুমিল্লা বোর্ড ২০২৩ • অধ্যায়: ওয়েব ডিজাইন ও HTML",
+      "question": "HTML এর পূর্ণরূপ কোনটি?",
+      "options": [
+        "Hyperlink Text Markup Language",
+        "Hyper Text Markup Language",
+        "Hyper Text Multi Language",
+        "Home Tool Markup Language"
+      ],
+      "correctAnswer": 1,
+      "explanation": "HTML এর পূর্ণ রূপ হলো Hyper Text Markup Language, যা বিশ্বব্যাপী ওয়েব পেজ ও কাঠামো তৈরির স্ট্যান্ডার্ড ভাষা।"
+    },
+    {
+      "id": "q6",
+      "subject": "উচ্চতর গণিত",
+      "source": "চট্টগ্রাম বোর্ড ২০২৩ • অধ্যায়: ম্যাট্রিক্স ও নির্ণায়ক",
+      "question": "কোনো বর্গ ম্যাট্রিক্সের নির্ণায়কের মান শূন্য হলে তাকে কী ধরনের ম্যাট্রিক্স বলা হয়?",
+      "options": [
+        "অব্যতিক্রমী (Non-singular) ম্যাট্রিক্স",
+        "ব্যতিক্রমী (Singular) ম্যাট্রিক্স",
+        "অভেদক ম্যাট্রিক্স",
+        "শূন্য ম্যাট্রিক্স"
+      ],
+      "correctAnswer": 1,
+      "explanation": "যদি কোনো বর্গ ম্যাট্রিক্স A এর নির্ণায়ক |A| = 0 হয়, তবে তাকে ব্যতিক্রমী (Singular) ম্যাট্রিক্স বলা হয় এবং এর বিপরীত ম্যাট্রিক্স নির্ণয় সম্ভব নয়।"
+    },
+    {
+      "id": "q7",
+      "subject": "পদার্থবিজ্ঞান",
+      "source": "বরিশাল বোর্ড ২০২২ • অধ্যায়: ভৌত জগত ও পরিমাপ",
+      "question": "আলোকবর্ষ (Light Year) নিচের কোনটির পরিমাপক একক?",
+      "options": [
+        "সময়",
+        "দূরত্ব",
+        "আলোর প্রাবল্য",
+        "গতিবেগ"
+      ],
+      "correctAnswer": 1,
+      "explanation": "শূন্য মাধ্যমে আলো এক সৌর বছরে যে দূরত্ব অতিক্রম করে তাকে ১ আলোকবর্ষ বলে (প্রায় ৯.৪৬ × ১০¹² কিমি)। এটি দূরত্বের একক।"
+    },
+    {
+      "id": "q8",
+      "subject": "রসায়ন",
+      "source": "আদমজী ক্যান্টনমেন্ট কলেজ • অধ্যায়: গুণগত রসায়ন",
+      "question": "পানির ঘনত্ব কোন তাপমাত্রায় সর্বোচ্চ হয়?",
+      "options": [
+        "০° C",
+        "৪° C",
+        "১০০° C",
+        "-৪° C"
+      ],
+      "correctAnswer": 1,
+      "explanation": "পানির ব্যতিক্রমী প্রসারণের কারণে ৪° সেলসিয়াসে পানির ঘনত্ব সর্বোচ্চ (১০০০ kg/m³ বা ১ g/cm³) হয়ে থাকে।"
+    },
+    {
+      "id": "q9",
+      "subject": "জীববিজ্ঞান",
+      "source": "সিলেট বোর্ড ২০২৩ • অধ্যায়: পরিপাক ও শোষণ",
+      "question": "মানবদেহের সবচেয়ে বড় এবং প্রধান অভ্যন্তরীণ গ্রন্থি কোনটি?",
+      "options": [
+        "থাইরয়েড গ্রন্থি",
+        "অগ্ন্যাশয়",
+        "যকৃৎ (Liver)",
+        "পিটুইটারি গ্রন্থি"
+      ],
+      "correctAnswer": 2,
+      "explanation": "যকৃৎ মানবদেহের সবচেয়ে বড় অভ্যন্তরীণ গ্রন্থি। একজন পূর্ণবয়স্ক মানুষের শরীরে যকৃতের ওজন প্রায় ১.৫ কেজি।"
+    },
+    {
+      "id": "q10",
+      "subject": "পদার্থবিজ্ঞান",
+      "source": "দিনাজপুর বোর্ড ২০২৩ • অধ্যায়: আদর্শ গ্যাস ও গতিতত্ত্ব",
+      "question": "স্থির তাপমাত্রায় নির্দিষ্ট ভরের গ্যাসের চাপ তার আয়তনের সাথে কীভাবে সম্পর্কিত?",
+      "options": [
+        "আয়তনের সমানুপাতিক (P ∝ V)",
+        "আয়তনের ব্যস্তানুপাতিক (P ∝ 1/V)",
+        "আয়তনের বর্গের সমানুপাতিক",
+        "কোনো পরিবর্তন হয় না"
+      ],
+      "correctAnswer": 1,
+      "explanation": "বয়েলের সূত্র অনুসারে, স্থির তাপমাত্রায় নির্দিষ্ট ভরের গ্যাসের আয়তন তার ওপর প্রযুক্ত চাপের ব্যস্তানুপাতিক (PV = ধ্রুবক)।"
+    },
+    {
+      "id": "q11",
+      "subject": "পদার্থবিজ্ঞান",
+      "source": "ঢাকা বোর্ড ২০২৩ • অধ্যায়: ভেক্টর",
+      "question": "দুটি সমমানের ভেক্টরের লব্ধি সর্বোচ্চ হয় যখন তাদের মধ্যবর্তী কোণ—",
+      "options": [
+        "০°",
+        "৯০°",
+        "১২০°",
+        "১৮০°"
+      ],
+      "correctAnswer": 0,
+      "explanation": "R² = A² + B² + 2AB cosθ। θ = ০° হলে cosθ = ১ সর্বোচ্চ, তাই লব্ধি R = A + B সর্বোচ্চ হয়।"
+    },
+    {
+      "id": "q12",
+      "subject": "পদার্থবিজ্ঞান",
+      "source": "যশোর বোর্ড ২০২২ • অধ্যায়: কাজ, শক্তি ও ক্ষমতা",
+      "question": "ক্ষমতার SI একক কোনটি?",
+      "options": [
+        "জুল",
+        "ওয়াট",
+        "নিউটন",
+        "প্যাসকেল"
+      ],
+      "correctAnswer": 1,
+      "explanation": "ক্ষমতা = কাজ / সময়। তাই এর একক জুল/সেকেন্ড, যাকে ওয়াট (W) বলা হয়।"
+    },
+    {
+      "id": "q13",
+      "subject": "পদার্থবিজ্ঞান",
+      "source": "কুমিল্লা বোর্ড ২০২১ • অধ্যায়: পর্যাবৃত্ত গতি",
+      "question": "সরল দোলকের দোলনকাল কোনটির ওপর নির্ভর করে না?",
+      "options": [
+        "কার্যকর দৈর্ঘ্য",
+        "অভিকর্ষজ ত্বরণ",
+        "ববের ভর",
+        "ভূপৃষ্ঠে অবস্থান"
+      ],
+      "correctAnswer": 2,
+      "explanation": "T = 2π√(L/g)। সূত্রে ববের ভর নেই, তাই দোলনকাল ভরের ওপর নির্ভর করে না।"
+    },
+    {
+      "id": "q14",
+      "subject": "রসায়ন",
+      "source": "সিলেট বোর্ড ২০২৩ • অধ্যায়: মৌলের পর্যায়বৃত্ত ধর্ম ও বন্ধন",
+      "question": "পর্যায় সারণির সবচেয়ে তড়িৎ ঋণাত্মক মৌল কোনটি?",
+      "options": [
+        "অক্সিজেন",
+        "ফ্লোরিন",
+        "ক্লোরিন",
+        "নাইট্রোজেন"
+      ],
+      "correctAnswer": 1,
+      "explanation": "পাউলিং স্কেলে ফ্লোরিনের তড়িৎ ঋণাত্মকতা ৪.০, যা সব মৌলের মধ্যে সর্বোচ্চ।"
+    },
+    {
+      "id": "q15",
+      "subject": "রসায়ন",
+      "source": "চট্টগ্রাম বোর্ড ২০২২ • অধ্যায়: জৈব রসায়ন",
+      "question": "মিথেন (CH₄) অণুতে কার্বনের সংকরণ কোন ধরনের?",
+      "options": [
+        "sp",
+        "sp²",
+        "sp³",
+        "dsp²"
+      ],
+      "correctAnswer": 2,
+      "explanation": "মিথেনে কার্বন চারটি সমতুল্য σ বন্ধন গঠন করে, তাই sp³ সংকরণ ঘটে এবং বন্ধন কোণ ১০৯.৫°।"
+    },
+    {
+      "id": "q16",
+      "subject": "জীববিজ্ঞান",
+      "source": "রাজশাহী বোর্ড ২০২৩ • অধ্যায়: কোষ ও এর গঠন",
+      "question": "কোষের শক্তিঘর বলা হয় কোনটিকে?",
+      "options": [
+        "রাইবোজোম",
+        "মাইটোকন্ড্রিয়া",
+        "গলজি বস্তু",
+        "লাইসোজোম"
+      ],
+      "correctAnswer": 1,
+      "explanation": "মাইটোকন্ড্রিয়ায় কোষীয় শ্বসনের মাধ্যমে ATP উৎপন্ন হয়, তাই একে কোষের শক্তিঘর বলা হয়।"
+    },
+    {
+      "id": "q17",
+      "subject": "জীববিজ্ঞান",
+      "source": "দিনাজপুর বোর্ড ২০২২ • অধ্যায়: কোষ বিভাজন",
+      "question": "মিয়োসিস কোষ বিভাজনে অপত্য কোষে ক্রোমোজোম সংখ্যা—",
+      "options": [
+        "অপরিবর্তিত থাকে",
+        "অর্ধেক হয়",
+        "দ্বিগুণ হয়",
+        "তিনগুণ হয়"
+      ],
+      "correctAnswer": 1,
+      "explanation": "মিয়োসিসকে হ্রাসমূলক বিভাজন বলা হয়, কারণ এতে অপত্য কোষে ক্রোমোজোম সংখ্যা মাতৃকোষের অর্ধেক হয়।"
+    },
+    {
+      "id": "q18",
+      "subject": "উচ্চতর গণিত",
+      "source": "বরিশাল বোর্ড ২০২৩ • অধ্যায়: ম্যাট্রিক্স ও নির্ণায়ক",
+      "question": "২×২ একক ম্যাট্রিক্সের নির্ণায়কের মান কত?",
+      "options": [
+        "০",
+        "১",
+        "২",
+        "-১"
+      ],
+      "correctAnswer": 1,
+      "explanation": "একক ম্যাট্রিক্স I = [[1,0],[0,1]]। |I| = 1×1 − 0×0 = ১।"
+    },
+    {
+      "id": "q19",
+      "subject": "উচ্চতর গণিত",
+      "source": "ময়মনসিংহ বোর্ড ২০২৩ • অধ্যায়: অন্তরীকরণ",
+      "question": "d/dx (sin x) এর মান কোনটি?",
+      "options": [
+        "cos x",
+        "-cos x",
+        "sin x",
+        "-sin x"
+      ],
+      "correctAnswer": 0,
+      "explanation": "sin x এর অন্তরজ cos x। মনে রাখো: d/dx(cos x) = -sin x।"
+    },
+    {
+      "id": "q20",
+      "subject": "আইসিটি (ICT)",
+      "source": "ঢাকা বোর্ড ২০২২ • অধ্যায়: সংখ্যা পদ্ধতি ও ডিজিটাল ডিভাইস",
+      "question": "(1010)₂ সংখ্যাটির দশমিক মান কত?",
+      "options": [
+        "৮",
+        "১০",
+        "১২",
+        "৫"
+      ],
+      "correctAnswer": 1,
+      "explanation": "1×2³ + 0×2² + 1×2¹ + 0×2⁰ = 8 + 0 + 2 + 0 = ১০।"
+    }
+  ]
+}

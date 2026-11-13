@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "seed": "tsx src/scripts/seed.ts",
+    "seed:exams": "tsx src/scripts/seedExams.ts",
     "build": "tsc",
     "start": "node dist/server.js"
   },
