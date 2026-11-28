@@ -57,3 +57,21 @@ export const markAllNotificationsRead = async (req: AuthenticatedRequest, res: R
     next(error);
   }
 };
+
+export const getNotificationPreferences = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const data = await NotificationService.getPreferences(req.user!.userId);
+    res.status(200).json({ success: true, message: 'Notification preferences fetched', data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateNotificationPreferences = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const data = await NotificationService.updatePreferences(req.user!.userId, req.body);
+    res.status(200).json({ success: true, message: 'Notification preferences saved', data });
+  } catch (error) {
+    next(error);
+  }
+};

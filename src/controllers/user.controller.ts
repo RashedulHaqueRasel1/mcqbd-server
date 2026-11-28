@@ -243,3 +243,22 @@ export const updatePushToken = async (req: AuthenticatedRequest, res: Response, 
   }
 };
 
+export const getLeaderboard = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { timeframe = 'weekly', category = 'all' } = req.query;
+    const currentUserId = req.user?.userId;
+    const data = await UserService.getLeaderboard({
+      timeframe: timeframe as string,
+      category: category as string,
+      currentUserId,
+    });
+    res.status(200).json({
+      success: true,
+      message: 'Leaderboard fetched successfully',
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+

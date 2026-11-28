@@ -24,9 +24,15 @@ export const ENV = {
   ENABLE_SMS_GATEWAY: process.env.ENABLE_SMS_GATEWAY === 'true',
 
   // Brevo Email & OTP Configuration
-  BREVO_API_KEY: process.env.BREVO_API_KEY || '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',
+  BREVO_API_KEY: process.env.BREVO_API_KEY || '',
   BREVO_SENDER_EMAIL: process.env.BREVO_SENDER_EMAIL || 'rashedulhaque.bdcalling@gmail.com',
   BREVO_SENDER_NAME: process.env.BREVO_SENDER_NAME || 'Blank Notes',
   OTP_EXPIRES_IN_MINUTES: parseInt(process.env.OTP_EXPIRES_IN_MINUTES || '5', 10),
   OTP_MAX_ATTEMPTS_PER_WINDOW: parseInt(process.env.OTP_MAX_ATTEMPTS_PER_WINDOW || '5', 10),
+
+  // Cloudinary Storage Configuration
+  CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME || 'k5rorzrn',
+  CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY || '',
+  CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || '',
+  CLOUDINARY_UPLOAD_PRESET: process.env.CLOUDINARY_UPLOAD_PRESET || 'mcqbd_preset',
 };

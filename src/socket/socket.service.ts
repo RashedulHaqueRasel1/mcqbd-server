@@ -166,6 +166,18 @@ class SocketService {
     this.io.emit('post:comment_updated', { postId: data.postId, commentsCount: data.commentsCount });
   }
 
+  /** Tells every open app that an admin changed something shown on the home screen */
+  public emitContentUpdated(area: 'exams' | 'banners') {
+    if (!this.io) return;
+    this.io.emit('content:updated', { area });
+  }
+
+  /** A hidden comment is visible again */
+  public emitCommentRestored(data: { postId: string; commentsCount: number }) {
+    if (!this.io) return;
+    this.io.emit('post:comment_updated', data);
+  }
+
   /**
    * Broadcast comment like updated
    */
@@ -185,6 +197,32 @@ class SocketService {
   /**
    * Broadcast new post created
    */
+  /** Tells one user's open app that their bans changed */
+  public emitRestrictionsUpdated(userId: string) {
+    if (!this.io) return;
+    this.io.to(`user_${userId}`).emit('user:restrictions_updated', {});
+  }
+
+  /** Tells one user's open app that their balance changed */
+  public emitPointsUpdated(userId: string, points: number) {
+    if (!this.io) return;
+    this.io.to(`user_${userId}`).emit('user:points_updated', { points });
+  }
+
+  /** Puts a new notification into one user's open app */
+  public emitNotification(notification: {
+    id: string;
+    recipientId: string;
+    title: string;
+    message: string;
+    type: string;
+    postId?: string;
+    createdAt: Date;
+  }) {
+    if (!this.io) return;
+    this.io.to(`user_${notification.recipientId}`).emit('notification:new', notification);
+  }
+
   public emitPostCreated(post: any) {
     if (!this.io) return;
     this.io.emit('post:created', post);

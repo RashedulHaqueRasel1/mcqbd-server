@@ -48,8 +48,13 @@ export const createApp = (): Application => {
   );
 
   // 2. Request Parsing & Payload Limits (Protect against payload flooding)
-  app.use(express.json({ limit: '10kb' }));
-  app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+  // Allow up to 10MB for Cloudinary image uploads and source configurations
+  app.use('/api/v1/admin/upload', express.json({ limit: '10mb' }));
+  app.use('/api/v1/admin/exams/upload', express.json({ limit: '10mb' }));
+  app.use('/api/v1/admin/exams/sources', express.json({ limit: '10mb' }));
+  app.use('/api/v1/admin/banners', express.json({ limit: '10mb' }));
+  app.use(express.json({ limit: '100kb' }));
+  app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
   // 3. Global Rate Limiter (Redis backed - 429 Too Many Requests)
   app.use(globalRateLimiter);

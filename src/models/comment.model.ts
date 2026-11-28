@@ -10,6 +10,9 @@ export interface IComment extends Document {
   likesCount: number;
   dislikes: mongoose.Types.ObjectId[];
   dislikesCount: number;
+  /** Taken out of sight by an admin; its replies go with it */
+  isHidden?: boolean;
+  hiddenReason?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -25,6 +28,9 @@ const CommentSchema: Schema = new Schema<IComment>(
     likesCount: { type: Number, default: 0 },
     dislikes: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     dislikesCount: { type: Number, default: 0 },
+    isHidden: { type: Boolean, default: false },
+    // Only for admins
+    hiddenReason: { type: String, default: '', select: false },
   },
   {
     timestamps: true,

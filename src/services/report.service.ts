@@ -1,14 +1,18 @@
 import { Report, IReport, ReportStatus } from '../models/report.model.js';
-import { Notification } from '../models/notification.model.js';
+import { NotificationService } from './notification.service.js';
 import { Post } from '../models/post.model.js';
+import { ExamQuestion } from '../models/exam.model.js';
 import { AppError } from '../utils/appError.js';
 import mongoose from 'mongoose';
 
 export interface CreateReportPayload {
-  reportType?: 'post' | 'user' | 'comment';
+  reportType?: 'post' | 'user' | 'comment' | 'support' | 'exam_question';
   postId?: string;
+  questionId?: string;
   reportedUserId?: string;
   targetId?: string;
+  subject?: string;
+  rating?: number;
   reason: string;
   description?: string;
   suggestedCorrectOption?: string;
@@ -16,14 +20,33 @@ export interface CreateReportPayload {
 
 export class ReportService {
   /**
-   * Create a new Report against an MCQ Question or User Profile
+   * Create a new Report against an MCQ Question, User Profile or Support Ticket
    */
   static async createReport(reporterId: string, payload: CreateReportPayload): Promise<IReport> {
-    const { reportType, postId, reportedUserId, targetId, reason, description, suggestedCorrectOption } = payload;
+    const { reportType, postId, reportedUserId, targetId, description, suggestedCorrectOption, subject, rating } = payload;
+    const { reason } = payload;
     const isUserReport = reportType === 'user' || Boolean(reportedUserId || targetId);
 
     if (!reason || !reason.trim()) {
       throw new AppError('Report reason is required', 400);
+    }
+
+    if (reportType === 'support') {
+      const newReport = await Report.create({
+        reportType: 'support',
+        reporterId: new mongoose.Types.ObjectId(reporterId),
+        subject: subject || 'সাপোর্ট টিকিট / ফিডব্যাক',
+        rating: rating || 5,
+        reason: reason.trim(),
+        description: (description || reason).trim(),
+        status: 'open',
+      });
+
+      await newReport.populate([
+        { path: 'reporterId', select: 'name username email mobile avatarUrl points bio batch' },
+      ]);
+
+      return newReport;
     }
 
     if (isUserReport) {
@@ -52,13 +75,26 @@ export class ReportService {
 
       return newReport;
     } else {
-      if (!postId || !mongoose.Types.ObjectId.isValid(postId)) {
+      const targetId_ = reportType === 'exam_question' ? payload.questionId || postId : postId;
+      if (!targetId_ || !mongoose.Types.ObjectId.isValid(targetId_)) {
         throw new AppError('Invalid post ID', 400);
       }
 
-      const post = await Post.findById(postId);
+      // Earlier app versions report an exam question as if it were a post
+      const post = reportType === 'exam_question' ? null : await Post.findById(targetId_);
       if (!post) {
-        throw new AppError('MCQ Post not found', 404);
+        if (!(await ExamQuestion.exists({ _id: targetId_ }))) {
+          throw new AppError('রিপোর্ট করা প্রশ্নটি পাওয়া যায়নি', 404);
+        }
+        return Report.create({
+          reportType: 'exam_question',
+          questionId: targetId_,
+          reporterId,
+          reason: reason.trim(),
+          description: (description || reason).trim(),
+          suggestedCorrectOption: suggestedCorrectOption?.trim() || '',
+          status: 'pending',
+        });
       }
 
       if (post.author.toString() === reporterId) {
@@ -97,6 +133,7 @@ export class ReportService {
     const reports = await Report.find({ reporterId })
       .sort({ createdAt: -1 })
       .populate('postId', 'question options explanation subject')
+      .populate('questionId', 'question options explanation')
       .populate('reporterId', 'name username avatarUrl')
       .populate('reportedUserId', 'name username avatarUrl')
       .populate('authorId', 'name username avatarUrl')
@@ -199,13 +236,59 @@ export class ReportService {
       throw new AppError('Notice message cannot be empty', 400);
     }
 
-    const notification = await Notification.create({
+    return NotificationService.createAndDispatch({
       recipientId: targetUserId,
       title: title?.trim() || 'অফিসিয়াল অ্যাডমিন নোটিশ 📢',
       message: message.trim(),
       type: 'notice',
     });
+  }
 
-    return notification;
+  /**
+   * ADMIN: Get all support tickets
+   */
+  static async getSupportTickets(): Promise<any[]> {
+    const tickets = await Report.find({ reportType: 'support' })
+      .sort({ createdAt: -1 })
+      .populate('reporterId', 'name username email mobile avatarUrl')
+      .lean();
+
+    return tickets.map((t: any) => ({
+      _id: String(t._id),
+      userName: t.reporterId?.name || 'শিক্ষার্থী',
+      userMobile: t.reporterId?.mobile || '০১৭xxxxxxxx',
+      userEmail: t.reporterId?.email || '',
+      subject: t.subject || t.reason || 'সাপোর্ট টিকিট',
+      message: t.description || t.reason || '',
+      status: t.status === 'resolved' ? 'resolved' : t.status === 'in_progress' ? 'in_progress' : 'open',
+      response: t.adminReply || '',
+      createdAt: t.createdAt,
+    }));
+  }
+
+  /**
+   * ADMIN: Reply to support ticket
+   */
+  static async replySupportTicket(id: string, responseMessage: string): Promise<any> {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new AppError('Invalid ticket ID', 400);
+    }
+    const ticket = await Report.findById(id);
+    if (!ticket) throw new AppError('Ticket not found', 404);
+
+    ticket.adminReply = responseMessage;
+    ticket.status = 'in_progress';
+    await ticket.save();
+
+    if (ticket.reporterId) {
+      await NotificationService.createAndDispatch({
+        recipientId: String(ticket.reporterId),
+        title: 'সাপোর্ট টিকিট আপডেট 📩',
+        message: responseMessage,
+        type: 'system',
+      });
+    }
+
+    return ticket;
   }
 }

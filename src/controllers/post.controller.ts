@@ -35,10 +35,10 @@ export const getPosts = async (req: Request, res: Response, next: NextFunction):
   }
 };
 
-export const getPostById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+export const getPostById = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const id = req.params.id as string;
-    const post = await PostService.getPostById(id);
+    const post = await PostService.getPostById(id, req.user?.role === 'admin');
     res.status(200).json({
       success: true,
       message: 'MCQ Post details fetched successfully',
@@ -147,22 +147,6 @@ export const deletePost = async (req: AuthenticatedRequest, res: Response, next:
     res.status(200).json({
       success: true,
       message: 'MCQ Post deleted successfully',
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const suspendPost = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const id = req.params.id as string;
-    const { reason } = req.body;
-
-    const post = await PostService.suspendPost(id, reason);
-    res.status(200).json({
-      success: true,
-      message: 'Post suspended successfully and email notification sent to author',
-      data: post,
     });
   } catch (error) {
     next(error);

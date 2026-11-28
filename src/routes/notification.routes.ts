@@ -3,6 +3,8 @@ import {
   getUserNotifications,
   markNotificationRead,
   markAllNotificationsRead,
+  getNotificationPreferences,
+  updateNotificationPreferences,
 } from '../controllers/notification.controller.js';
 import { authenticateToken } from '../middlewares/auth.middleware.js';
 
@@ -12,6 +14,8 @@ const router = Router();
 router.use(authenticateToken);
 
 router.get('/', getUserNotifications);
+router.get('/preferences', getNotificationPreferences);
+router.patch('/preferences', updateNotificationPreferences);
 router.patch('/read-all', markAllNotificationsRead);
 router.patch('/:id/read', markNotificationRead);
 

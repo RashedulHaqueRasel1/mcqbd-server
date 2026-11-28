@@ -3,12 +3,18 @@ import { User } from '../models/user.model.js';
 import { Comment } from '../models/comment.model.js';
 import { PointTransaction } from '../models/pointTransaction.model.js';
 import { AppError } from '../utils/appError.js';
-import { sendPostSuspendedEmail } from '../utils/email.util.js';
 import { socketService } from '../socket/socket.service.js';
 import { redisClient } from '../config/redis.config.js';
 import { voteQueue } from '../queues/vote.queue.js';
 import { sendPushNotification } from '../utils/pushNotification.util.js';
 import { NotificationService } from './notification.service.js';
+import {
+  countVisibleComments,
+  isPostVisible,
+  POST_UNAVAILABLE,
+  PostModerationService,
+  visiblePosts,
+} from './postModeration.service.js';
 import mongoose from 'mongoose';
 
 export interface CreatePostPayload {
@@ -43,11 +49,43 @@ export const calculateOptionStats = (voters: Array<{ selectedOptionIndex: number
   };
 };
 
+/** Posts this new are shown first, newest at the top */
+const FRESH_MS = 48 * 60 * 60 * 1000;
+
+// A small, fast string hash (FNV-1a): enough to shuffle, not for secrets
+const hashOf = (text: string) => {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
+  return hash >>> 0;
+};
+
+/** Ids in feed order: the new posts newest first, then everything older in a shuffle set by `seed` */
+export const mixedOrder = (
+  rows: { _id: unknown; createdAt: Date }[],
+  openedAt: Date,
+  seed: string
+): string[] => {
+  const since = openedAt.getTime() - FRESH_MS;
+  const isFresh = (r: { createdAt: Date }) => new Date(r.createdAt).getTime() >= since;
+  const fresh = rows.filter(isFresh).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const older = rows
+    .filter((r) => !isFresh(r))
+    .map((r) => ({ r, rank: hashOf(`${seed}:${String(r._id)}`) }))
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ r }) => r);
+  return [...fresh, ...older].map((r) => String(r._id));
+};
+
 export class PostService {
   /**
    * Create a new Community MCQ Post
    */
-  static async createPost(userId: string, payload: CreatePostPayload): Promise<IPost> {
+  static async createPost(
+    userId: string,
+    payload: CreatePostPayload,
+    /** Set by the server only, never taken from the request */
+    flags: { isVerified?: boolean } = {}
+  ): Promise<IPost> {
     const { question, options, correctOptionIndex, subject, explanation, difficulty } = payload;
 
     if (!question || !question.trim()) {
@@ -72,6 +110,7 @@ export class PostService {
       explanation: explanation?.trim() || '',
       difficulty: difficulty || 'medium',
       status: 'approved', // Auto-approve community posts
+      isVerified: flags.isVerified === true,
     });
 
     // Populate author details
@@ -94,12 +133,19 @@ export class PostService {
     author?: string;
     likedBy?: string;
     savedBy?: string;
+    /** "mixed": new posts first, older ones shuffled (the home feed) */
+    feed?: string;
+    /** The same seed gives the same shuffle, page after page */
+    seed?: string;
+    /** When this visit to the feed began (ISO date) */
+    until?: string;
   }) {
     const page = Math.max(1, Number(query.page) || 1);
     const limit = Math.min(50, Math.max(1, Number(query.limit) || 10));
     const skip = (page - 1) * limit;
 
-    const filter: any = { status: 'approved', isDeleted: { $ne: true } };
+    await PostModerationService.releaseExpired();
+    const filter: any = visiblePosts();
     if (query.subject && query.subject !== 'all') {
       filter.subject = query.subject;
     }
@@ -116,20 +162,42 @@ export class PostService {
       filter.saves = query.savedBy;
     }
 
-    const [posts, total] = await Promise.all([
-      Post.find(filter)
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
+    let posts: any[];
+    let total: number;
+    if (query.feed === 'mixed') {
+      // Posts made after the student opened the feed wait for the next refresh,
+      // so pages already loaded do not shift under their finger
+      const until = new Date(query.until ?? '');
+      const openedAt = Number.isNaN(until.getTime()) ? new Date() : until;
+      filter.createdAt = { $lte: openedAt };
+      const order = mixedOrder(
+        await Post.find(filter).select('_id createdAt').lean(),
+        openedAt,
+        String(query.seed ?? '').slice(0, 40)
+      );
+      total = order.length;
+      const ids = order.slice(skip, skip + limit);
+      const found = await Post.find({ _id: { $in: ids } })
         .populate('author', 'name username avatarUrl isVerified points')
-        .lean(),
-      Post.countDocuments(filter),
-    ]);
+        .lean();
+      const byId = new Map(found.map((p) => [String(p._id), p]));
+      posts = ids.map((id) => byId.get(id)).filter(Boolean);
+    } else {
+      [posts, total] = await Promise.all([
+        Post.find(filter)
+          .sort({ createdAt: -1 })
+          .skip(skip)
+          .limit(limit)
+          .populate('author', 'name username avatarUrl isVerified points')
+          .lean(),
+        Post.countDocuments(filter),
+      ]);
+    }
 
     const processedPosts = await Promise.all(
       posts.map(async (post: any) => {
         const { totalVotes, optionVoteCounts, optionPercentages } = calculateOptionStats(post.voters || []);
-        const actualCommentsCount = await Comment.countDocuments({ postId: post._id });
+        const actualCommentsCount = await countVisibleComments(post._id);
         return {
           ...post,
           commentsCount: actualCommentsCount,
@@ -154,14 +222,19 @@ export class PostService {
   /**
    * Get single MCQ post by ID
    */
-  static async getPostById(postId: string): Promise<any> {
+  static async getPostById(postId: string, isAdmin = false): Promise<any> {
     if (!mongoose.Types.ObjectId.isValid(postId)) {
       throw new AppError('Invalid post ID', 400);
     }
 
+    await PostModerationService.releaseExpired();
     const post = await Post.findById(postId).populate('author', 'name username avatarUrl isVerified points');
     if (!post || post.isDeleted) {
       throw new AppError('MCQ Post not found', 404);
+    }
+    // Suspended, hidden and unapproved posts can only be opened by an admin
+    if (!isAdmin && !isPostVisible(post)) {
+      throw new AppError(POST_UNAVAILABLE, 404);
     }
 
     const postObj: any = post.toObject ? post.toObject() : post;
@@ -206,9 +279,13 @@ export class PostService {
     }
 
     if (!cachedPostInfo) {
-      const post = await Post.findById(postId).select('correctOptionIndex explanation status isDeleted').lean();
+      await PostModerationService.releaseExpired();
+      const post = await Post.findById(postId).select('correctOptionIndex explanation status isDeleted isHidden').lean();
       if (!post || post.isDeleted) {
         throw new AppError('MCQ Post not found', 404);
+      }
+      if (!isPostVisible(post)) {
+        throw new AppError(POST_UNAVAILABLE, 404);
       }
       cachedPostInfo = {
         correctOptionIndex: post.correctOptionIndex,
@@ -377,9 +454,13 @@ export class PostService {
    * Like / Unlike an MCQ Post
    */
   static async likePost(postId: string, userId: string) {
+    await PostModerationService.releaseExpired();
     const post = await Post.findById(postId);
     if (!post) {
       throw new AppError('MCQ Post not found', 404);
+    }
+    if (!isPostVisible(post)) {
+      throw new AppError(POST_UNAVAILABLE, 404);
     }
 
     const userObjId = new mongoose.Types.ObjectId(userId);
@@ -391,7 +472,8 @@ export class PostService {
       post.likesCount = Math.max(0, post.likesCount - 1);
       // Deduct 1 point from post author when post is unliked
       if (authorId && mongoose.Types.ObjectId.isValid(authorId.toString())) {
-        await User.findByIdAndUpdate(authorId, { $inc: { points: -1 } });
+        const author = await User.findByIdAndUpdate(authorId, { $inc: { points: -1 } }, { new: true }).select('points');
+        if (author) socketService.emitPointsUpdated(authorId.toString(), author.points);
         await PointTransaction.create({
           user: new mongoose.Types.ObjectId(authorId.toString()),
           title: 'পোস্টে আনলাইক (পয়েন্ট কর্তন)',
@@ -408,7 +490,8 @@ export class PostService {
       post.likesCount += 1;
       // Award +1 point to post author for each love react
       if (authorId && mongoose.Types.ObjectId.isValid(authorId.toString())) {
-        await User.findByIdAndUpdate(authorId, { $inc: { points: 1 } });
+        const author = await User.findByIdAndUpdate(authorId, { $inc: { points: 1 } }, { new: true }).select('points');
+        if (author) socketService.emitPointsUpdated(authorId.toString(), author.points);
         await PointTransaction.create({
           user: new mongoose.Types.ObjectId(authorId.toString()),
           title: 'কমিউনিটি পোস্টে লাইক লাভ',
@@ -481,6 +564,10 @@ export class PostService {
     const userObjId = new mongoose.Types.ObjectId(userId);
     const postObjId = new mongoose.Types.ObjectId(postId);
     const hasSaved = Array.isArray(post.saves) && post.saves.some((id) => id.toString() === userId);
+    // A bookmark can always be removed, but a post that is out of sight cannot be added
+    if (!hasSaved && !isPostVisible(post)) {
+      throw new AppError(POST_UNAVAILABLE, 404);
+    }
 
     if (hasSaved) {
       post.saves = post.saves.filter((id) => id.toString() !== userId);
@@ -592,55 +679,6 @@ export class PostService {
     post.isDeleted = false;
     post.deletedAt = undefined;
     await post.save();
-    return post;
-  }
-
-  /**
-   * ADMIN: Suspend / Disable a Community MCQ Post and send email to author
-   */
-  static async suspendPost(postId: string, reason: string): Promise<IPost> {
-    if (!reason || !reason.trim()) {
-      throw new AppError('Suspension reason is required', 400);
-    }
-
-    if (!mongoose.Types.ObjectId.isValid(postId)) {
-      throw new AppError('Invalid post ID format', 400);
-    }
-
-    const post = await Post.findById(postId).populate('author', 'name email username');
-    if (!post) {
-      throw new AppError('MCQ Post not found', 404);
-    }
-
-    post.status = 'suspended';
-    post.suspensionReason = reason.trim();
-    await post.save();
-
-    const author: any = post.author;
-    if (author && author._id) {
-      // Deduct 10 points penalty for spam or rule violation
-      await User.findByIdAndUpdate(author._id, { $inc: { points: -10 } });
-      await PointTransaction.create({
-        user: author._id,
-        title: 'স্প্যাম বা নিয়মভঙ্গ পেনাল্টি',
-        category: 'অ্যাডমিন পেনাল্টি',
-        amount: -10,
-        type: 'deduct',
-        description: `নিয়মভঙ্গ বা স্প্যামের কারণে ১০ পয়েন্ট কর্তন করা হয়েছে। কারণ: ${reason.trim()}`,
-        referenceId: `PENALTY-${post._id.toString().substring(0, 6)}`,
-        iconName: 'warning-outline',
-      });
-    }
-
-    if (author && author.email) {
-      await sendPostSuspendedEmail(
-        author.email,
-        author.name || 'MCQ BD User',
-        post.question,
-        reason.trim()
-      );
-    }
-
     return post;
   }
 }

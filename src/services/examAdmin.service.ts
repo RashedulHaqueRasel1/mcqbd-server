@@ -9,7 +9,8 @@ import {
   EXAM_SOURCE_TYPES,
 } from '../models/exam.model.js';
 import { AppError } from '../utils/appError.js';
-import { assertCategory, toObjectId } from './exam.service.js';
+import { assertCategory, priceOf, toObjectId } from './exam.service.js';
+import { CloudinaryService } from './cloudinary.service.js';
 
 // ---- Input helpers: only whitelisted, type-checked fields reach the database ----
 const str = (v: unknown, max = 2000) => (typeof v === 'string' ? v.trim().slice(0, max) : undefined);
@@ -17,6 +18,13 @@ const num = (v: unknown) => (v === '' || v === null || v === undefined || isNaN(
 const bool = (v: unknown) => (typeof v === 'boolean' ? v : undefined);
 const strList = (v: unknown) =>
   Array.isArray(v) ? v.map((x) => (typeof x === 'string' ? x.trim() : '')).filter(Boolean).slice(0, 100) : undefined;
+const unlockPoints = (v: unknown) => {
+  const n = num(v);
+  if (n !== undefined && (!Number.isInteger(n) || n < 0)) {
+    throw new AppError('আনলক পয়েন্ট ০ বা তার বেশি পূর্ণ সংখ্যা হতে হবে', 400);
+  }
+  return n;
+};
 const optId = (v: unknown, label: string) => {
   if (v === null || v === '') return null;
   if (v === undefined) return undefined;
@@ -74,6 +82,7 @@ const sourceInput = (b: any) => {
     name: str(b?.name, 300),
     shortName: str(b?.shortName, 100),
     location: str(b?.location, 200),
+    logo: str(b?.logo, 400000),
     label: str(b?.label, 200),
     badge: str(b?.badge, 100),
     years: strList(b?.years),
@@ -128,7 +137,9 @@ const setInput = (b: any) =>
     setNo: num(b?.setNo),
     title: str(b?.title, 300),
     durationMinutes: num(b?.durationMinutes),
-    isPremium: bool(b?.isPremium),
+    markPerQuestion: num(b?.markPerQuestion),
+    negativeMark: num(b?.negativeMark),
+    unlockPrice: unlockPoints(b?.unlockPrice),
     isPublished: bool(b?.isPublished),
     questions: Array.isArray(b?.questions) ? b.questions.map((q: unknown) => toObjectId(q, 'question id')) : undefined,
   });
@@ -256,11 +267,18 @@ export class ExamAdminService {
     const data = sourceInput(body);
     requireField(data.type, 'Type is required');
     requireField(data.name, 'Name is required');
+    if (data.logo && (data.logo.startsWith('data:') || data.logo.startsWith('blob:'))) {
+      data.logo = await CloudinaryService.uploadImage(data.logo, `mcqbd/sources/${data.type}`);
+    }
     return ExamSource.create(data);
   }
 
   static async updateSource(id: unknown, body: any) {
-    return notFound(await ExamSource.findByIdAndUpdate(toObjectId(id), sourceInput(body), { new: true, runValidators: true }), 'Source');
+    const data = sourceInput(body);
+    if (data.logo && (data.logo.startsWith('data:') || data.logo.startsWith('blob:'))) {
+      data.logo = await CloudinaryService.uploadImage(data.logo, `mcqbd/sources/${data.type || 'source'}`);
+    }
+    return notFound(await ExamSource.findByIdAndUpdate(toObjectId(id), data, { new: true, runValidators: true }), 'Source');
   }
 
   static async deleteSource(id: unknown) {
@@ -278,6 +296,11 @@ export class ExamAdminService {
     if (query?.subjectId) filter.subjectId = toObjectId(String(query.subjectId), 'subject id');
     if (query?.chapterId) filter.chapterId = toObjectId(String(query.chapterId), 'chapter id');
     if (query?.difficulty && ['easy', 'medium', 'hard'].includes(String(query.difficulty))) filter.difficulty = String(query.difficulty);
+    if (query?.status === 'published' || query?.isActive === 'true') {
+      filter.isActive = true;
+    } else if (query?.status === 'draft' || query?.isActive === 'false') {
+      filter.isActive = false;
+    }
     if (typeof query?.search === 'string' && query.search.trim()) {
       const re = new RegExp(escapeRegex(query.search.trim().slice(0, 100)), 'i');
       filter.$or = [{ question: re }, { topic: re }, { source: re }];
@@ -287,7 +310,7 @@ export class ExamAdminService {
       if (ids.length) filter._id = { $nin: ids.map((x: string) => new mongoose.Types.ObjectId(x)) };
     }
 
-    const [items, total] = await Promise.all([
+    const [items, total, totalPublished, totalDraft] = await Promise.all([
       ExamQuestion.find(filter)
         .populate('subjectId', 'name')
         .populate('chapterId', 'name')
@@ -296,8 +319,18 @@ export class ExamAdminService {
         .limit(limit)
         .lean(),
       ExamQuestion.countDocuments(filter),
+      ExamQuestion.countDocuments({ isActive: true }),
+      ExamQuestion.countDocuments({ isActive: false }),
     ]);
-    return { items, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) };
+    return {
+      items,
+      total,
+      totalPublished,
+      totalDraft,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit))
+    };
   }
 
   static async createQuestion(body: any) {
@@ -329,14 +362,19 @@ export class ExamAdminService {
     if (data.correctAnswer !== undefined && ![0, 1, 2, 3].includes(data.correctAnswer)) {
       throw new AppError('Correct answer must be 0–3', 400);
     }
-    return notFound(await ExamQuestion.findByIdAndUpdate(toObjectId(id), data, { new: true, runValidators: true }), 'Question');
+    const oid = toObjectId(id);
+    const question = notFound(await ExamQuestion.findByIdAndUpdate(oid, data, { new: true, runValidators: true }), 'Question');
+    // A corrected question counts as an update of its sets, so they show under the app's latest updates
+    await ExamSet.updateMany({ questions: oid }, { $set: { updatedAt: new Date() } });
+    return question;
   }
 
-  static async deleteQuestion(id: unknown) {
+  static async deleteQuestion(id: unknown, reason?: string) {
     const oid = toObjectId(id);
     notFound(await ExamQuestion.findByIdAndDelete(oid), 'Question');
     // Remove it from any set that used it
     await ExamSet.updateMany({ questions: oid }, { $pull: { questions: oid } });
+    return { deleted: true, id: oid, reason: reason || 'Not specified' };
   }
 
   // ---------------------------------------------------------------- sets
@@ -346,24 +384,68 @@ export class ExamAdminService {
     if (query?.subjectId) filter.subjectId = toObjectId(String(query.subjectId), 'subject id');
     if (query?.chapterId) filter.chapterId = toObjectId(String(query.chapterId), 'chapter id');
     if (query?.sourceId) filter.sourceId = toObjectId(String(query.sourceId), 'source id');
+    if (query?.year && String(query.year).trim()) filter.year = String(query.year).trim();
+    if (query?.unit && String(query.unit).trim()) filter.unit = String(query.unit).trim();
+    if (query?.isPublished !== undefined && query?.isPublished !== '') {
+      filter.isPublished = query.isPublished === 'true' || query.isPublished === true;
+    }
+    if (query?.search && String(query.search).trim()) {
+      const s = String(query.search).trim();
+      // A set number may be typed with Bengali digits; brackets and the like are searched as typed
+      const num = Number(s.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))));
+      const pattern = s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (!isNaN(num)) {
+        filter.$or = [
+          { title: { $regex: pattern, $options: 'i' } },
+          { setNo: num },
+        ];
+      } else {
+        filter.title = { $regex: pattern, $options: 'i' };
+      }
+    }
 
-    const sets = await ExamSet.find(filter)
-      .populate('subjectId', 'name')
-      .populate('chapterId', 'name')
+    const isPaginated = query?.paginated === 'true' || query?.page !== undefined;
+    const page = Math.max(1, Number(query?.page) || 1);
+    const limit = Math.max(1, Math.min(100, Number(query?.limit) || 10));
+
+    const total = await ExamSet.countDocuments(filter);
+
+    let dbQuery = ExamSet.find(filter)
+      .populate('subjectId', 'name color paper')
+      .populate('chapterId', 'name order')
       .populate('sourceId', 'name shortName type')
-      .sort({ updatedAt: -1 })
-      .limit(500)
-      .lean();
+      .sort({ updatedAt: -1 });
+
+    if (isPaginated) {
+      dbQuery = dbQuery.skip((page - 1) * limit).limit(limit);
+    } else {
+      dbQuery = dbQuery.limit(500);
+    }
+
+    const sets = await dbQuery.lean();
     const attemptCounts = await ExamAttempt.aggregate([
       { $match: { examSet: { $in: sets.map((s) => s._id) } } },
       { $group: { _id: '$examSet', n: { $sum: 1 } } },
     ]);
     const ac = new Map(attemptCounts.map((r) => [String(r._id), r.n]));
-    return sets.map(({ questions, ...s }) => ({
+    const items = sets.map(({ questions, ...s }) => ({
       ...s,
+      unlockPrice: priceOf(s),
       questionCount: questions?.length ?? 0,
       attemptCount: ac.get(String(s._id)) ?? 0,
     }));
+
+    if (isPaginated) {
+      return {
+        items,
+        total,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      };
+    }
+
+    return items;
   }
 
   static async getSet(id: unknown) {
@@ -375,7 +457,11 @@ export class ExamAdminService {
     notFound(set, 'Exam set');
     const questions = await ExamQuestion.find({ _id: { $in: set!.questions } }).lean();
     const byId = new Map(questions.map((q) => [String(q._id), q]));
-    return { ...set, questions: set!.questions.map((qid) => byId.get(String(qid))).filter(Boolean) };
+    return {
+      ...set,
+      unlockPrice: priceOf(set!),
+      questions: set!.questions.map((qid) => byId.get(String(qid))).filter(Boolean),
+    };
   }
 
   static async createSet(body: any) {
@@ -396,6 +482,15 @@ export class ExamAdminService {
     const data = setInput(body);
     validateSetShape({ ...existing, ...data });
     return ExamSet.findByIdAndUpdate(oid, data, { new: true, runValidators: true });
+  }
+
+  /** Gives many sets one unlock price: every set, or only one category's. Past purchases stay unlocked. */
+  static async setBulkPrice(body: any) {
+    const unlockPrice = unlockPoints(body?.unlockPrice);
+    if (unlockPrice === undefined) throw new AppError('আনলক পয়েন্ট দিন', 400);
+    const filter = body?.category ? { category: assertCategory(body.category) } : {};
+    const result = await ExamSet.updateMany(filter, { $set: { unlockPrice } }, { runValidators: true });
+    return { updated: result.matchedCount, unlockPrice };
   }
 
   static async deleteSet(id: unknown) {

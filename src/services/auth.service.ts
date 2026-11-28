@@ -6,6 +6,7 @@ import { Batch } from '../models/batch.model.js';
 import { Post } from '../models/post.model.js';
 import { PointTransaction } from '../models/pointTransaction.model.js';
 import { AppError } from '../utils/appError.js';
+import { RestrictionService } from './restriction.service.js';
 import { ENV } from '../config/env.config.js';
 import { generateAccessToken, generateRefreshToken } from '../utils/jwt.util.js';
 import { sendWelcomeEmail, sendOtpVerificationEmail } from '../utils/email.util.js';
@@ -116,7 +117,7 @@ export class AuthService {
   /**
    * Complete User Registration
    */
-  static async register(dto: RegisterDto): Promise<{ user: Partial<IUser>; accessToken: string; refreshToken: string }> {
+  static async register(dto: RegisterDto): Promise<{ user: Partial<IUser>; accessToken: string; refreshToken: string; welcomeBonus?: number }> {
     const cleanMobile = dto.mobile.trim();
     const cleanEmail = dto.email.toLowerCase().trim();
 
@@ -215,13 +216,17 @@ export class AuthService {
       user: populatedUser as any,
       accessToken,
       refreshToken,
+      welcomeBonus: 200,
     };
   }
 
   /**
    * Authenticate User Login
    */
-  static async login(mobileOrEmailOrUsername: string, password: string): Promise<{ user: Partial<IUser>; accessToken: string; refreshToken: string }> {
+  static async login(
+    mobileOrEmailOrUsername: string,
+    password: string
+  ): Promise<{ user: Partial<IUser>; accessToken: string; refreshToken: string; dailyRewardEarned?: number }> {
     if (!mobileOrEmailOrUsername || typeof mobileOrEmailOrUsername !== 'string' || !password) {
       throw new AppError('দয়া করে মোবাইল নম্বর এবং পাসওয়ার্ড প্রদান করুন', 400);
     }
@@ -237,7 +242,7 @@ export class AuthService {
         { username: formattedUsername },
       ],
     })
-      .select('+password')
+      .select('+password +passwordIsTemporary +tempPasswordUsedAt')
       .populate('targetCategoryId')
       .populate('batchId');
 
@@ -249,13 +254,74 @@ export class AuthService {
       throw new AppError('আপনার অ্যাকাউন্টটি মুছে ফেলা হয়েছে। পুনরুদ্ধারের জন্য সাপোর্টে যোগাযোগ করুন।', 403);
     }
 
-    if (!user.isActive || user.isDeactivated) {
-      throw new AppError('আপনার অ্যাকাউন্টটি নিষ্ক্রিয় করা হয়েছে। অ্যাকাউন্টে লগইন করে সচল করুন বা সাপোর্টে যোগাযোগ করুন।', 403);
+    // An account the student deactivated comes back below, once the password is confirmed
+    if (!user.isActive || (user.isDeactivated && !user.selfDeactivatedAt)) {
+      throw new AppError('আপনার অ্যাকাউন্টটি নিষ্ক্রিয় করা হয়েছে। সাপোর্টে যোগাযোগ করুন।', 403);
     }
 
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
-      throw new AppError('ইউজার তথ্য বা পাসওয়ার্ড ভুল হয়েছে। সঠিক তথ্য দিয়ে চেষ্টা করুন।', 401);
+      throw new AppError('ইউজার তথ্য বা পাসওয়ার্ড ভুল হয়েছে। সঠিক তথ্য দিয়ে চেষ্টা করুন।', 401);
+    }
+
+    // Checked after the password, so only the owner learns about a ban
+    await RestrictionService.assertAllowed(String(user._id), 'login');
+
+    if (user.isDeactivated) {
+      await User.updateOne({ _id: user._id }, { $set: { isDeactivated: false, selfDeactivatedAt: null } });
+      user.isDeactivated = false;
+    }
+
+    // An admin's one-time code opens the account exactly once. Claimed in the database,
+    // so two logins at the same moment cannot both succeed.
+    if (user.passwordIsTemporary) {
+      const claimed = await User.updateOne(
+        { _id: user._id, passwordIsTemporary: true, tempPasswordUsedAt: null },
+        { $set: { tempPasswordUsedAt: new Date() } }
+      );
+      if (!claimed.modifiedCount) {
+        throw new AppError(
+          'এই ওয়ান-টাইম কোডটি একবার ব্যবহার হয়ে গেছে। নতুন কোডের জন্য অ্যাডমিনের সাথে যোগাযোগ করুন।',
+          401
+        );
+      }
+    }
+
+    // Atomic Daily Check-in Bonus (+2 Points per calendar day on login)
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+
+    const updatedUser = await User.findOneAndUpdate(
+      {
+        _id: user._id,
+        $or: [
+          { lastDailyCheckInDate: { $exists: false } },
+          { lastDailyCheckInDate: null },
+          { lastDailyCheckInDate: { $lt: startOfToday } },
+        ],
+      },
+      {
+        $inc: { points: 2 },
+        $set: { lastDailyCheckInDate: now },
+      },
+      { new: true }
+    );
+
+    let dailyRewardEarned = 0;
+    if (updatedUser) {
+      dailyRewardEarned = 2;
+      await PointTransaction.create({
+        user: updatedUser._id,
+        title: 'দৈনিক অ্যাপ চেক-ইন বোনাস',
+        category: 'ডেইলি রিওয়ার্ড',
+        amount: 2,
+        type: 'earn',
+        description: 'আজকে অ্যাপে লগইন করার জন্য ২ ডেইলি বোনাস পয়েন্ট অর্জিত হয়েছে।',
+        referenceId: `DAILY-${startOfToday.toISOString().split('T')[0]}`,
+        iconName: 'flame-outline',
+      });
+      user.points = updatedUser.points;
+      user.lastDailyCheckInDate = updatedUser.lastDailyCheckInDate;
     }
 
     const accessToken = generateAccessToken({ userId: (user._id as any).toString(), role: user.role });
@@ -263,11 +329,17 @@ export class AuthService {
 
     const userObj = user.toObject();
     delete userObj.password;
+    delete userObj.tempPasswordUsedAt;
+    if (updatedUser) {
+      userObj.points = updatedUser.points;
+      userObj.lastDailyCheckInDate = updatedUser.lastDailyCheckInDate;
+    }
 
     return {
       user: userObj as any,
       accessToken,
       refreshToken,
+      dailyRewardEarned,
     };
   }
 
@@ -288,6 +360,8 @@ export class AuthService {
     }
 
     user.password = newPassword;
+    user.passwordIsTemporary = false;
+    user.tempPasswordUsedAt = null;
     await user.save();
 
     await OtpSession.deleteOne({ mobile: cleanMobile, purpose: 'forgot_password' });
@@ -299,6 +373,7 @@ export class AuthService {
    */
   static async getProfile(userId: string): Promise<IUser> {
     const user = await User.findById(userId)
+      .select('+passwordIsTemporary')
       .populate('targetCategoryId')
       .populate('batchId')
       .lean();
@@ -327,7 +402,9 @@ export class AuthService {
       { new: true }
     );
 
+    let dailyRewardEarned = 0;
     if (updatedUser) {
+      dailyRewardEarned = 2;
       await PointTransaction.create({
         user: updatedUser._id,
         title: 'দৈনিক অ্যাপ চেক-ইন বোনাস',
@@ -345,7 +422,7 @@ export class AuthService {
     const userObjId = new mongoose.Types.ObjectId(userId.toString());
 
     // Calculate total posts count authored by this user
-    const postsCount = await Post.countDocuments({ author: userObjId, status: 'approved' });
+    const postsCount = await Post.countDocuments({ author: userObjId, status: 'approved', isHidden: { $ne: true } });
 
     // Calculate actual total likes count across all posts authored by this user
     const totalLikes = await Post.aggregate([
@@ -359,6 +436,7 @@ export class AuthService {
 
     return {
       ...user,
+      dailyRewardEarned,
       postsCount,
       likesCount: computedLikes,
       followersCount,

@@ -7,6 +7,8 @@ export interface PushMessagePayload {
   data?: Record<string, any>;
   sound?: 'default' | null;
   priority?: 'default' | 'normal' | 'high';
+  /** Android channel of the app; it decides the sound and vibration */
+  channelId?: string;
 }
 
 /**
@@ -14,7 +16,7 @@ export interface PushMessagePayload {
  */
 export const sendPushNotification = async (payload: PushMessagePayload): Promise<boolean> => {
   try {
-    const { to, title, body, data, sound = 'default', priority = 'high' } = payload;
+    const { to, title, body, data, sound = 'default', priority = 'high', channelId = 'default' } = payload;
 
     if (!to || !to.trim()) {
       return false;
@@ -39,6 +41,8 @@ export const sendPushNotification = async (payload: PushMessagePayload): Promise
         body,
         sound,
         priority,
+        // One of the channels the app creates; "default" pops up with sound and vibration
+        channelId,
         data: data || {},
       }),
     });

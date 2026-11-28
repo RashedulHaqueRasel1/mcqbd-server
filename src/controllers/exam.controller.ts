@@ -36,6 +36,10 @@ export const getExamSet = respond(
   (req) => ExamService.getSetForPractice(req.params.setId, userId(req)),
   'Exam set fetched'
 );
+export const unlockExamSet = respond(
+  (req) => ExamService.unlockSet(req.params.setId, userId(req)!, req.body),
+  'Exam set unlocked'
+);
 export const submitExamAttempt = respond(
   (req) => ExamService.submitAttempt(req.params.setId, userId(req)!, req.body),
   'Exam submitted',
@@ -46,6 +50,35 @@ export const getExamAttempt = respond(
   'Exam result fetched'
 );
 export const getExamContinue = respond((req) => ExamService.getContinue(userId(req)!), 'Continue info fetched');
+export const getMyExamHistory = respond(
+  (req) => ExamService.getMyExamHistory(userId(req)!),
+  'Exam history fetched'
+);
+export const getSavedQuestions = respond(
+  (req) => ExamService.getSavedQuestions(userId(req)!),
+  'Saved questions fetched'
+);
+export const saveQuestions = respond(
+  (req) => ExamService.saveQuestions(userId(req)!, req.body?.questionIds),
+  'Question saved'
+);
+export const removeSavedQuestion = respond(
+  (req) => ExamService.removeSavedQuestion(userId(req)!, req.params.questionId),
+  'Question removed from saved'
+);
+export const getLatestSets = respond(
+  (req) => ExamService.getLatestSets(req.query.limit),
+  'Latest exam sets fetched'
+);
+export const searchExams = respond(
+  (req) =>
+    ExamService.searchExams(
+      (req.query.q as string) || (req.query.query as string) || '',
+      req.query.category as string,
+      userId(req)
+    ),
+  'Exams search results fetched'
+);
 
 // ---------------------------------------------------------------- admin
 export const adminExamStats = respond(() => ExamAdminService.getStats(), 'Exam stats fetched');
@@ -73,10 +106,11 @@ export const adminBulkCreateQuestions = respond(
   201
 );
 export const adminUpdateQuestion = respond((req) => ExamAdminService.updateQuestion(req.params.id, req.body), 'Question updated');
-export const adminDeleteQuestion = respond((req) => ExamAdminService.deleteQuestion(req.params.id), 'Question deleted');
+export const adminDeleteQuestion = respond((req) => ExamAdminService.deleteQuestion(req.params.id, req.body?.reason), 'Question deleted');
 
 export const adminListSets = respond((req) => ExamAdminService.listSets(req.query), 'Exam sets fetched');
 export const adminGetSet = respond((req) => ExamAdminService.getSet(req.params.id), 'Exam set fetched');
 export const adminCreateSet = respond((req) => ExamAdminService.createSet(req.body), 'Exam set created', 201);
 export const adminUpdateSet = respond((req) => ExamAdminService.updateSet(req.params.id, req.body), 'Exam set updated');
 export const adminDeleteSet = respond((req) => ExamAdminService.deleteSet(req.params.id), 'Exam set deleted');
+export const adminSetBulkPrice = respond((req) => ExamAdminService.setBulkPrice(req.body), 'Unlock price updated');

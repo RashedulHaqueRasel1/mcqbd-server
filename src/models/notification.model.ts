@@ -5,7 +5,7 @@ export interface INotification extends Document {
   senderId?: mongoose.Types.ObjectId;
   title: string;
   message: string;
-  type: 'notice' | 'report_update' | 'system' | 'reward' | 'exam' | 'post_like' | 'post_comment' | 'follow';
+  type: 'notice' | 'report_update' | 'system' | 'reward' | 'exam' | 'post_like' | 'post_comment' | 'follow' | 'points' | 'restriction';
   postId?: mongoose.Types.ObjectId;
   isRead: boolean;
   createdAt: Date;
@@ -20,7 +20,7 @@ const NotificationSchema: Schema = new Schema<INotification>(
     message: { type: String, required: true, trim: true },
     type: {
       type: String,
-      enum: ['notice', 'report_update', 'system', 'reward', 'exam', 'post_like', 'post_comment', 'follow'],
+      enum: ['notice', 'report_update', 'system', 'reward', 'exam', 'post_like', 'post_comment', 'follow', 'points', 'restriction'],
       default: 'notice',
     },
     postId: { type: Schema.Types.ObjectId, ref: 'Post' },

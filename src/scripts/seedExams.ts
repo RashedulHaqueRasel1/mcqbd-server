@@ -149,7 +149,6 @@ const seedExams = async () => {
             chapterId,
             setNo,
             durationMinutes: DURATION_MINUTES,
-            isPremium: setNo === CHAPTER_SETS,
             questions: questionOrder(subjectId),
           });
         }

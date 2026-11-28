@@ -28,6 +28,19 @@ export const getBatches = async (req: Request, res: Response, next: NextFunction
   }
 };
 
+export const getAllBatches = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const batches = await CategoryService.getAllBatches();
+    res.status(200).json({
+      success: true,
+      message: 'All batches fetched successfully',
+      data: batches,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const createCategory = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const category = await CategoryService.createCategory(req.body);

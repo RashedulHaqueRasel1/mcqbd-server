@@ -18,6 +18,7 @@ export const errorHandler = (
     success: false,
     statusCode,
     message,
+    ...(err instanceof AppError && err.code && { code: err.code, details: err.details }),
     ...(ENV.NODE_ENV === 'development' && { stack: err.stack }),
   });
 };

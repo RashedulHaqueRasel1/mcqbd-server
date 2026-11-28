@@ -18,6 +18,9 @@ export type ExamCategory = (typeof EXAM_CATEGORIES)[number];
 export const EXAM_SOURCE_TYPES = ['board', 'college', 'university'] as const;
 export type ExamSourceType = (typeof EXAM_SOURCE_TYPES)[number];
 
+/** Points needed to unlock a set unless the admin sets another price (0 = free) */
+export const DEFAULT_UNLOCK_PRICE = 10;
+
 // ---------------------------------------------------------------------------
 // Subject (Physics 1st paper, English 1st paper ...)
 // ---------------------------------------------------------------------------
@@ -76,6 +79,7 @@ export interface IExamSource extends Document {
   name: string;
   shortName: string;
   location: string;
+  logo: string;
   label: string;
   badge: string;
   years: string[];
@@ -90,6 +94,7 @@ const ExamSourceSchema = new Schema<IExamSource>(
     name: { type: String, required: true, trim: true },
     shortName: { type: String, default: '', trim: true },
     location: { type: String, default: '', trim: true },
+    logo: { type: String, default: '' },
     label: { type: String, default: '', trim: true },
     badge: { type: String, default: '', trim: true },
     years: { type: [String], default: [] },
@@ -155,7 +160,9 @@ export interface IExamSet extends Document {
   setNo: number;
   title: string;
   durationMinutes: number;
-  isPremium: boolean;
+  markPerQuestion: number;
+  negativeMark: number;
+  unlockPrice: number;
   isPublished: boolean;
   questions: mongoose.Types.ObjectId[];
 }
@@ -171,7 +178,9 @@ const ExamSetSchema = new Schema<IExamSet>(
     setNo: { type: Number, default: 1, min: 1 },
     title: { type: String, default: '', trim: true },
     durationMinutes: { type: Number, default: 20, min: 1 },
-    isPremium: { type: Boolean, default: false },
+    markPerQuestion: { type: Number, default: 1 },
+    negativeMark: { type: Number, default: 0.25 },
+    unlockPrice: { type: Number, default: DEFAULT_UNLOCK_PRICE, min: 0 },
     isPublished: { type: Boolean, default: true },
     questions: [{ type: Schema.Types.ObjectId, ref: 'ExamQuestion' }],
   },
@@ -195,6 +204,9 @@ export interface IExamAttempt extends Document {
   skipped: number;
   total: number;
   percentage: number;
+  obtainedMarks: number;
+  positiveMarks: number;
+  negativeMarks: number;
   timeTakenSec: number;
   durationSec: number;
   timedOut: boolean;
@@ -214,6 +226,9 @@ const ExamAttemptSchema = new Schema<IExamAttempt>(
     skipped: { type: Number, default: 0 },
     total: { type: Number, default: 0 },
     percentage: { type: Number, default: 0 },
+    obtainedMarks: { type: Number, default: 0 },
+    positiveMarks: { type: Number, default: 0 },
+    negativeMarks: { type: Number, default: 0 },
     timeTakenSec: { type: Number, default: 0 },
     durationSec: { type: Number, default: 0 },
     timedOut: { type: Boolean, default: false },

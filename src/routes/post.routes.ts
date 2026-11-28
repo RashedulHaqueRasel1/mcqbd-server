@@ -8,24 +8,23 @@ import {
   savePost,
   updatePost,
   deletePost,
-  suspendPost,
 } from '../controllers/post.controller.js';
-import { authenticateToken } from '../middlewares/auth.middleware.js';
+import { authenticateToken, optionalAuth } from '../middlewares/auth.middleware.js';
+import { restrict } from '../middlewares/restriction.middleware.js';
 
 const router = Router();
 
 // Public / Feed routes
 router.get('/', getPosts);
-router.get('/:id', getPostById);
+router.get('/:id', optionalAuth, getPostById);
 
 // Protected routes (Require login)
-router.post('/', authenticateToken, createPost);
-router.put('/:id', authenticateToken, updatePost);
-router.patch('/:id', authenticateToken, updatePost);
-router.post('/:id/vote', authenticateToken, votePost);
-router.post('/:id/like', authenticateToken, likePost);
+router.post('/', authenticateToken, restrict('post'), createPost);
+router.put('/:id', authenticateToken, restrict('post'), updatePost);
+router.patch('/:id', authenticateToken, restrict('post'), updatePost);
+router.post('/:id/vote', authenticateToken, restrict('vote'), votePost);
+router.post('/:id/like', authenticateToken, restrict('like'), likePost);
 router.post('/:id/save', authenticateToken, savePost);
-router.patch('/:id/suspend', authenticateToken, suspendPost);
 router.delete('/:id', authenticateToken, deletePost);
 
 export default router;

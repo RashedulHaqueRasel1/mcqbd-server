@@ -5,6 +5,12 @@ import { AppError } from '../utils/appError.js';
 import { socketService } from '../socket/socket.service.js';
 import { sendPushNotification } from '../utils/pushNotification.util.js';
 import { NotificationService } from './notification.service.js';
+import {
+  countVisibleComments,
+  isPostVisible,
+  POST_UNAVAILABLE,
+  PostModerationService,
+} from './postModeration.service.js';
 import mongoose from 'mongoose';
 
 function formatBengaliTimeAgo(dateInput?: Date | string | number): string {
@@ -70,7 +76,12 @@ export class CommentService {
       throw new AppError('Invalid Post ID', 400);
     }
 
-    const allComments = await Comment.find({ postId })
+    await PostModerationService.releaseExpired();
+    const post = await Post.findById(postId).select('status isDeleted isHidden').lean();
+    if (post && !isPostVisible(post)) return [];
+
+    // Replies under a hidden comment are never attached, so they disappear with it
+    const allComments = await Comment.find({ postId, isHidden: { $ne: true } })
       .sort({ createdAt: 1 })
       .populate('author', 'name username avatarUrl isVerified')
       .lean();
@@ -143,9 +154,20 @@ export class CommentService {
       throw new AppError('Comment text cannot be empty', 400);
     }
 
+    await PostModerationService.releaseExpired();
     const post = await Post.findById(postId);
     if (!post) {
       throw new AppError('Post not found', 404);
+    }
+    if (!isPostVisible(post)) {
+      throw new AppError(POST_UNAVAILABLE, 404);
+    }
+    if (
+      parentCommentId &&
+      mongoose.Types.ObjectId.isValid(parentCommentId) &&
+      (await Comment.exists({ _id: parentCommentId, isHidden: true }))
+    ) {
+      throw new AppError('এই মন্তব্যটি আর দেখা যাচ্ছে না', 404);
     }
 
     const newComment = await Comment.create({
@@ -157,7 +179,7 @@ export class CommentService {
     });
 
     // Update comments count on post
-    const totalCommentsCount = await Comment.countDocuments({ postId });
+    const totalCommentsCount = await countVisibleComments(post._id);
     post.commentsCount = totalCommentsCount;
     await post.save();
 
@@ -213,7 +235,7 @@ export class CommentService {
    */
   static async likeComment(commentId: string, userId: string, action: 'like' | 'dislike' = 'like') {
     const comment = await Comment.findById(commentId);
-    if (!comment) {
+    if (!comment || comment.isHidden) {
       throw new AppError('Comment not found', 404);
     }
 
@@ -289,6 +311,9 @@ export class CommentService {
     if (comment.author.toString() !== userId) {
       throw new AppError('You can only edit your own comment', 403);
     }
+    if (comment.isHidden) {
+      throw new AppError('অ্যাডমিন লুকিয়ে রাখা মন্তব্য বদলানো যায় না', 403);
+    }
 
     comment.text = text.trim();
     await comment.save();
@@ -323,7 +348,7 @@ export class CommentService {
     });
 
     // Update comments count on post
-    const remainingCommentsCount = await Comment.countDocuments({ postId });
+    const remainingCommentsCount = await countVisibleComments(comment.postId);
     await Post.findByIdAndUpdate(postId, { commentsCount: remainingCommentsCount });
 
     socketService.emitCommentDeleted({

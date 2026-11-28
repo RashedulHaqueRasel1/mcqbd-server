@@ -17,6 +17,13 @@ export interface IPost extends Document {
   difficulty: 'easy' | 'medium' | 'hard';
   status: 'pending' | 'approved' | 'rejected' | 'suspended';
   suspensionReason?: string;
+  /** When a suspension ends by itself; null = until an admin lifts it */
+  suspendedUntil?: Date | null;
+  /** Taken out of sight by an admin, with no end date */
+  isHidden?: boolean;
+  hiddenReason?: string;
+  /** What admins did to this post, oldest first */
+  moderationLog?: IModerationEntry[];
   isVerified: boolean;
   likesCount: number;
   commentsCount: number;
@@ -29,6 +36,28 @@ export interface IPost extends Document {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export const MODERATION_ACTIONS = ['suspend', 'restore', 'auto_restore', 'hide', 'unhide'] as const;
+
+export interface IModerationEntry {
+  action: (typeof MODERATION_ACTIONS)[number];
+  reason?: string;
+  until?: Date | null;
+  at: Date;
+  /** The admin; missing when a suspension ran out */
+  by?: mongoose.Types.ObjectId;
+}
+
+const ModerationEntrySchema = new Schema<IModerationEntry>(
+  {
+    action: { type: String, enum: MODERATION_ACTIONS, required: true },
+    reason: { type: String, default: '' },
+    until: { type: Date, default: null },
+    at: { type: Date, default: Date.now },
+    by: { type: Schema.Types.ObjectId, ref: 'User' },
+  },
+  { _id: false }
+);
 
 const VoterSchema = new Schema<IVoter>(
   {
@@ -72,6 +101,11 @@ const PostSchema: Schema = new Schema<IPost>(
       index: true,
     },
     suspensionReason: { type: String, default: '' },
+    suspendedUntil: { type: Date, default: null },
+    isHidden: { type: Boolean, default: false, index: true },
+    // Only for admins: public lists must not carry these
+    hiddenReason: { type: String, default: '', select: false },
+    moderationLog: { type: [ModerationEntrySchema], select: false, default: undefined },
     isVerified: { type: Boolean, default: false },
     likesCount: { type: Number, default: 0 },
     commentsCount: { type: Number, default: 0 },

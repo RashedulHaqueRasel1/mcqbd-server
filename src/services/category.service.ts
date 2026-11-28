@@ -84,6 +84,13 @@ export class CategoryService {
   }
 
   /**
+   * Fetch all batches (admin / global list)
+   */
+  static async getAllBatches(): Promise<IBatch[]> {
+    return Batch.find().populate('targetCategoryId', 'name slug').sort({ order: 1, createdAt: -1 }).lean() as any;
+  }
+
+  /**
    * ADMIN: Create new Target Category
    */
   static async createCategory(categoryData: Partial<ITargetCategory>): Promise<ITargetCategory> {

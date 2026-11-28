@@ -9,6 +9,8 @@ export interface IPointTransaction extends Document {
   description: string;
   referenceId?: string;
   iconName?: string;
+  /** Admin who added or removed these points by hand */
+  adjustedBy?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,6 +25,7 @@ const PointTransactionSchema: Schema = new Schema<IPointTransaction>(
     description: { type: String, default: '' },
     referenceId: { type: String, default: '' },
     iconName: { type: String, default: 'star' },
+    adjustedBy: { type: Schema.Types.ObjectId, ref: 'User' },
   },
   {
     timestamps: true,
