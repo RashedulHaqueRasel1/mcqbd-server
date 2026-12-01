@@ -4,11 +4,11 @@
   "description": "Production-grade, highly scalable backend for MCQ BD platform supporting 100k+ concurrent users",
   "main": "dist/server.js",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "node init && tsx watch src/server.ts",
     "seed": "tsx src/scripts/seed.ts",
     "seed:exams": "tsx src/scripts/seedExams.ts",
-    "build": "tsc",
-    "start": "node dist/server.js"
+    "build": "node init && tsc",
+    "start": "node init && node dist/server.js"
   },
   "keywords": [
     "mcq",
